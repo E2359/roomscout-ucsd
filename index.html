@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f6f7f3" />
+  <meta name="description" content="Find a UC San Diego class, see its building and floor, and get a simple route to the room." />
+  <title>RoomScout — Find your classroom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="RoomScout home"><span class="brand-mark">R</span><span>room<span class="brand-light">scout</span></span></a>
+    <div class="campus-pill"><span class="pulse"></span> UC SAN DIEGO <span class="pill-divider">/</span> LA JOLLA</div>
+    <button class="saved-top" id="savedToggle" aria-pressed="false"><span class="bookmark-icon">☆</span><span>My places</span><span class="saved-count" id="savedCount">0</span></button>
+  </header>
+
+  <main id="top">
+    <section class="intro">
+      <div class="eyebrow"><span class="eyebrow-line"></span> LESS LOST, MORE ON TIME</div>
+      <h1>Your next class,<br><span>right this way.</span></h1>
+      <p class="intro-copy">Search a course or room number. We’ll get you from campus to your seat, one floor at a time.</p>
+    </section>
+
+    <section class="workspace" aria-label="Classroom finder">
+      <aside class="search-panel">
+        <div class="section-label"><span class="step-number">01</span><span>FIND YOUR CLASS</span></div>
+        <label class="search-wrap" for="courseSearch">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="courseSearch" type="search" autocomplete="off" placeholder="Try “DSC 190” or “Warren”" aria-describedby="searchHint" />
+          <kbd>↵</kbd>
+        </label>
+        <p class="search-hint" id="searchHint">Search by course, building, or room.</p>
+        <div class="suggestion-row" aria-label="Popular searches">
+          <button class="suggestion" data-query="DSC 190">DSC 190</button>
+          <button class="suggestion" data-query="CSE 11">CSE 11</button>
+          <button class="suggestion" data-query="MATH 18">MATH 18</button>
+        </div>
+
+        <div class="result-list" id="resultList" role="listbox" aria-label="Search results"></div>
+
+        <div class="class-card" id="classCard" aria-live="polite">
+          <div class="card-heading">
+            <div><div class="card-kicker">YOUR DESTINATION</div><h2 id="courseTitle">DSC 190</h2></div>
+            <button class="save-button" id="saveButton" aria-label="Save this class" aria-pressed="false">☆</button>
+          </div>
+          <p class="course-name" id="courseName">Tools of the Trade</p>
+          <div class="class-meta">
+            <div class="meta-icon pin-icon">⌖</div>
+            <div><strong id="roomName">HDSI 2305</strong><span id="buildingName">Halıcıoğlu Data Science Institute</span></div>
+          </div>
+          <div class="meta-line"><span class="mini-icon">◷</span><span id="classTime">Mon & Wed · 2:00 PM</span><span class="meta-dot">·</span><span id="classDuration">50 min</span></div>
+          <div class="card-footer"><span class="tag"><span class="tag-dot"></span><span id="floorLabel">2ND FLOOR</span></span><button class="route-link" id="routeButton">How to get there <span>↗</span></button></div>
+        </div>
+
+        <div class="saved-panel" id="savedPanel" hidden>
+          <div class="saved-panel-head"><div><span class="card-kicker">YOUR SHORTLIST</span><h3>Saved places</h3></div><button class="close-saved" id="closeSaved" aria-label="Close saved places">×</button></div>
+          <div id="savedList" class="saved-list"></div>
+        </div>
+        <div class="data-note"><span>ⓘ</span><p><strong>Prototype data</strong> — example courses and rooms help you explore the experience. Confirm your actual classroom in the UCSD schedule.</p></div>
+      </aside>
+
+      <section class="visual-panel" aria-label="Building floor plan and campus route">
+        <div class="visual-topline">
+          <div class="section-label"><span class="step-number">02</span><span>EXPLORE THE BUILDING</span></div>
+          <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Campus view</button>
+        </div>
+        <div class="building-head">
+          <div><p class="building-overline" id="mapBuildingOverline">HDSI · BUILDING 1</p><h2 id="mapBuildingName">Halıcıoğlu Data Science Institute</h2></div>
+          <button class="expand-map" id="expandMap" aria-label="Expand map">⤢</button>
+        </div>
+        <div class="plan-stage" id="planStage">
+          <div class="map-caption"><span class="live-dot"></span><span id="planCaption">LEVEL 02 · ROOM 2305</span><span class="map-scale">NOT TO SCALE</span></div>
+          <svg class="floorplan" viewBox="0 0 740 410" role="img" aria-labelledby="planTitle planDesc">
+            <title id="planTitle">Interactive schematic floor plan</title><desc id="planDesc">A simplified floor plan. The selected classroom is highlighted in teal.</desc>
+            <defs>
+              <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#e7ebe5" stroke-width=".7"/></pattern>
+              <filter id="roomShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#1c443d" flood-opacity=".13"/></filter>
+            </defs>
+            <rect width="740" height="410" fill="url(#grid)"/>
+            <path class="corridor" d="M84 189H651V235H84z"/>
+            <path class="corridor-edge" d="M84 189H651M84 235H651"/>
+            <g class="room room-muted" data-room="studio"><rect x="103" y="75" width="119" height="91" rx="4"/><text x="162" y="117">STUDIO</text><text class="room-sub" x="162" y="137">2301</text></g>
+            <g class="room room-muted" data-room="seminar"><rect x="236" y="75" width="119" height="91" rx="4"/><text x="295" y="117">SEMINAR</text><text class="room-sub" x="295" y="137">2303</text></g>
+            <g class="room room-muted" data-room="selected" filter="url(#roomShadow)"><rect x="369" y="75" width="119" height="91" rx="4"/><text x="428" y="117" id="svgRoomType">CLASSROOM</text><text class="room-sub" x="428" y="137" id="svgRoomNum">2305</text><circle class="room-check" cx="474" cy="91" r="11"/><path class="check-path" d="m469 91 3.3 3.3 6.7-7"/></g>
+            <g class="room room-muted" data-room="lab"><rect x="502" y="75" width="119" height="91" rx="4"/><text x="561" y="117">COMPUTER LAB</text><text class="room-sub" x="561" y="137">2307</text></g>
+            <g class="room room-muted lower"><rect x="103" y="258" width="119" height="87" rx="4"/><text x="162" y="297">MEETING</text><text class="room-sub" x="162" y="317">2310</text></g>
+            <g class="room room-muted lower"><rect x="236" y="258" width="119" height="87" rx="4"/><text x="295" y="297">LECTURE</text><text class="room-sub" x="295" y="317">2312</text></g>
+            <g class="room room-muted lower"><rect x="369" y="258" width="119" height="87" rx="4"/><text x="428" y="297">COLLAB</text><text class="room-sub" x="428" y="317">2314</text></g>
+            <g class="room room-muted lower"><rect x="502" y="258" width="119" height="87" rx="4"/><text x="561" y="297">STUDY</text><text class="room-sub" x="561" y="317">2316</text></g>
+            <g class="utility"><rect x="35" y="153" width="39" height="118" rx="3"/><path d="M46 172h17M46 182h17M46 192h17M46 202h17M46 212h17M46 222h17M46 232h17M46 242h17"/><text x="54" y="289" transform="rotate(-90 54 289)">STAIRS</text></g>
+            <g class="utility elevator"><rect x="655" y="153" width="48" height="118" rx="3"/><path d="M679 173v32m0-32-7 8m7-8 7 8m-7 75v-32m0 32-7-8m7 8 7-8"/><text x="679" y="289" transform="rotate(-90 679 289)">ELEVATOR</text></g>
+            <path class="route-path" d="M54 323v-111h374v-46"/>
+            <circle class="start-dot" cx="54" cy="323" r="8"/><text class="start-label" x="82" y="374">YOU ARE HERE · MAIN ENTRY</text>
+            <g class="you-pin" transform="translate(428 62)"><circle r="17"/><path d="M0-8v17M-8 0h16"/></g>
+          </svg>
+          <div class="map-controls"><button class="zoom-btn" id="zoomIn" aria-label="Zoom in">+</button><button class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button><button class="locate-btn" id="locateButton" aria-label="Center route">⌖</button></div>
+          <div class="floor-switch" role="group" aria-label="Choose floor"><span class="floor-caption">FLOOR</span><button data-floor="1">01</button><button class="active" data-floor="2">02</button><button data-floor="3">03</button></div>
+        </div>
+        <div class="map-bottom">
+          <div class="route-summary"><div class="route-symbol">↗</div><div><strong>From the main entrance</strong><span id="routeSummary">Straight down the hall · about 2 min</span></div></div>
+          <button class="directions-button" id="directionsButton">Start route <span>→</span></button>
+        </div>
+      </section>
+    </section>
+
+    <section class="extras">
+      <div class="extra-intro"><span class="eyebrow-line"></span><span>THE LITTLE THINGS HELP</span></div>
+      <div class="extra-grid">
+        <article class="extra-card"><div class="extra-icon accessibility">♿</div><div><h3>Accessible route</h3><p id="accessText">Elevator on the east side · step-free entrance</p></div><span class="extra-arrow">↗</span></article>
+        <article class="extra-card"><div class="extra-icon amenities">✳</div><div><h3>Nearby essentials</h3><p id="amenityText">Water refill · quiet study · restroom</p></div><span class="extra-arrow">↗</span></article>
+        <article class="extra-card"><div class="extra-icon calendar">▦</div><div><h3>Make it yours</h3><p>Save your rooms and build a class-to-class route.</p></div><span class="extra-arrow">↗</span></article>
+      </div>
+    </section>
+  </main>
+  <footer><span>ROOMSCOUT <span class="footer-divider">/</span> A UC SAN DIEGO STUDENT TOOL CONCEPT</span><span><a href="project.html" class="project-link">About this project ↗</a> · Built to make campus feel a little smaller. <span class="footer-star">✳</span></span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
