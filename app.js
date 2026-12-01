@@ -235,6 +235,8 @@ function updateSelectedSectionSummary(item) {
   $('#routeSummary').textContent = locations.length
     ? locations.map(location => [campusBuildingNames[location.code] || location.building || location.code, location.room && `Room ${location.room}`].filter(Boolean).join(' · ')).join(' / ')
     : (locationStatus || 'Select a lecture above to focus its building on the UCSD map.');
+  $('#shareButton').hidden = !primary;
+  $('#shareButton').setAttribute('aria-label', primary ? 'Copy a link to this lecture section' : 'Choose a lecture section to share');
   updateScheduleButton();
   if (scheduleIds.includes(item.id)) renderSchedule();
 }
@@ -291,7 +293,7 @@ function renderClass(item) {
   $('#routeButton').hidden = isCatalogListing;
   $('#directionsButton').hidden = isCatalogListing;
   $('#saveButton').hidden = isCatalogListing;
-  $('#shareButton').hidden = isCatalogListing;
+  $('#shareButton').hidden = isCatalogListing && !selectedSections.get(item.id)?.lecture;
   if (!isCatalogListing) {
     $('#officialCampusMapLink').href = 'https://campusmap.ucsd.edu/';
     $('#officialCampusMapLink').textContent = 'Campus map';
@@ -443,7 +445,7 @@ function renderSchedule() {
   $('#scheduleList').innerHTML = html + (noDays ? `<div class="schedule-day"><h4>Days not set</h4>${noDays}</div>` : '');
 }
 function renderWalkTransition(from, to, gap) {
-  const minutes = gap === null ? 'Time gap unavailable' : gap < 0 ? `${Math.abs(gap)} min overlap` : `${gap} min between classes`;
+  const minutes = gap === null ? 'Time gap unavailable' : gap < 0 ? `${Math.abs(gap)} min overlap` : `${gap} min gap · compare with Maps’ walking ETA`;
   const tight = gap !== null && gap >= 0 && gap < 15;
   const knownBuilding = item => item.building && !/^(remote|location tba|your saved location)$/i.test(item.building.trim());
   const heading = tight ? 'Tight turnaround' : 'Next class';
@@ -475,6 +477,12 @@ function updateRouteSteps() {
   $('#routeSteps').innerHTML = steps.map((step, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span>${esc(step)}</li>`).join('');
 }
 function classShareUrl() {
+  if (activeClass.dataType === 'catalog') {
+    const lecture = selectedSections.get(activeClass.id)?.lecture;
+    if (!lecture) return `${location.origin}${location.pathname}`;
+    const params = new URLSearchParams({ term: 'FA26', course: activeClass.course, section: lecture });
+    return `${location.origin}${location.pathname}?${params.toString()}`;
+  }
   const params = new URLSearchParams({ course: activeClass.course, building: activeClass.building, room: activeClass.room, floor: String(activeClass.floor) });
   if (activeClass.days) params.set('days', activeClass.days);
   if (activeClass.time) params.set('time', activeClass.time);
@@ -595,9 +603,52 @@ $('#classEntry').addEventListener('submit', event => {
 });
 $('#shareButton').addEventListener('click', async () => {
   const url = classShareUrl();
-  try { await navigator.clipboard.writeText(url); announce('Share link copied'); }
+  try { await navigator.clipboard.writeText(url); announce('Lecture link copied'); }
   catch { window.prompt('Copy this class link', url); }
 });
+function exportCalendar() {
+  const firstDay = new Date(Date.UTC(2026, 8, 24));
+  const lastDay = new Date(Date.UTC(2026, 11, 4));
+  const weekdays = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+  const holidays = new Set(['20261111', '20261126', '20261127']);
+  const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const dateKey = date => `${date.getUTCFullYear()}${String(date.getUTCMonth()+1).padStart(2,'0')}${String(date.getUTCDate()).padStart(2,'0')}`;
+  const icsTime = value => { const mins = sectionMeetingMinutes(value); return mins === null ? '' : `${String(Math.floor(mins/60)).padStart(2,'0')}${String(mins%60).padStart(2,'0')}00`; };
+  const meetingsFor = item => {
+    if (item.dataType === 'catalog') {
+      const sectionId = selectedSections.get(item.id)?.lecture;
+      const section = sectionsForCourse(item).find(value => value.section_id === sectionId);
+      const location = section ? meetingLocations(section)[0] : null;
+      return (section?.meetings || []).filter(m => m.meeting_kind === 'class' && !m.is_tba && !m.is_remote).map(m => ({ day: m.day_name?.slice(0,3), start: m.start_time_display, end: m.end_time_display, location }));
+    }
+    const start = String(item.time || '').split('·').pop().trim();
+    const startMinutes = sectionMeetingMinutes(start);
+    if (startMinutes === null) return [];
+    const endMinutes = startMinutes + Number(item.durationMinutes || parseInt(item.duration,10) || 50);
+    const display = mins => `${(Math.floor((mins%1440)/60)%12)||12}:${String(mins%60).padStart(2,'0')}${mins%1440>=720?'pm':'am'}`;
+    return entryDays(item).split(/[,\s]+/).filter(Boolean).map(day => ({ day: day.slice(0,3).replace(/^./,c=>c.toUpperCase()), start, end: display(endMinutes), location: { building: item.building, room: item.room } }));
+  };
+  const events = [];
+  scheduleIds.map(id => allClasses().find(item => item.id === id)).filter(Boolean).forEach(item => {
+    for (const meeting of meetingsFor(item)) {
+      const startTime = icsTime(meeting.start), endTime = icsTime(meeting.end);
+      if (!startTime || !endTime || weekdays[meeting.day] === undefined) continue;
+      for (let date = new Date(firstDay); date <= lastDay; date.setUTCDate(date.getUTCDate()+1)) {
+        if (date.getUTCDay() !== weekdays[meeting.day]) continue;
+        const ymd = dateKey(date); if (holidays.has(ymd)) continue;
+        const place = [meeting.location?.building || campusBuildingNames[meeting.location?.code], meeting.location?.room && `Room ${meeting.location.room}`].filter(Boolean).join(' ');
+        const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+        events.push(['BEGIN:VEVENT',`UID:roomscout-${encodeURIComponent(item.id)}-${ymd}-${startTime}@roomscout`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/Los_Angeles:${ymd}T${startTime}`,`DTEND;TZID=America/Los_Angeles:${ymd}T${endTime}`,`SUMMARY:${escapeIcs(`${item.course}${item.section ? ` · ${item.section}` : ''}`)}`,`LOCATION:${escapeIcs(place)}`,`DESCRIPTION:${escapeIcs(`${item.name || item.course} · Fall 2026. Confirm the current room in UCSD Class Planner.`)}`,'END:VEVENT'].join('\r\n'));
+      }
+    }
+  });
+  if (!events.length) { announce('Add a class with a meeting time before exporting'); return; }
+  const calendar = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RoomScout//My Day//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:RoomScout My Day - Fall 2026',...events,'END:VCALENDAR'].join('\r\n');
+  const url = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'roomscout-my-day-fa26.ics'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  announce(`Calendar exported · ${events.length} class meetings`);
+}
+$('#calendarExport').addEventListener('click', exportCalendar);
 $('#routeButton').addEventListener('click', () => {
   if (isCampusView) showPlan();
   updateRouteSteps(); $('#routeDetails').hidden = false; $('#routeButton').setAttribute('aria-expanded', 'true');
@@ -671,7 +722,19 @@ $('#locateButton').addEventListener('click', () => announce('Route centered on t
 
 if (localStorage.getItem('roomscout-theme') === 'dark') { document.body.classList.add('dark-theme'); $('#themeToggle').setAttribute('aria-pressed', 'true'); $('#themeToggle').setAttribute('aria-label', 'Switch to light theme'); }
 const shared = new URLSearchParams(location.search);
-if (shared.has('course') && shared.has('building') && shared.has('room')) {
+if (shared.get('term') === 'FA26' && shared.has('section') && shared.has('course')) {
+  const item = catalogClasses.find(value => value.course.toLowerCase() === shared.get('course').toLowerCase());
+  if (item) {
+    const lecture = sectionsForCourse(item).find(value => value.section_id === shared.get('section'));
+    if (lecture) {
+      const type = lecture.instruction_type_name || 'lecture';
+      selectedSections.set(item.id, { ...(selectedSections.get(item.id) || {}), [type]: lecture.section_id, lecture: lecture.section_id });
+      localStorage.setItem('roomscout-sections', JSON.stringify([...selectedSections]));
+      activeClass = item;
+    }
+  }
+}
+if (!shared.has('section') && shared.has('course') && shared.has('building') && shared.has('room')) {
   const item = { id: `shared-${Date.now()}`, course: shared.get('course'), name: shared.get('course'), building: shared.get('building'), buildingCode: 'SHARED CLASS', room: shared.get('room'), floor: Math.min(3, Math.max(1, Number(shared.get('floor')) || 1)), days: shared.get('days') || '', time: shared.get('time') || '', duration: '', roomType: 'CLASSROOM', route: 'Follow building signs · schematic route', amenities: '' };
   activeClass = item;
 }
