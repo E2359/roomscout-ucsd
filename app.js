@@ -7,6 +7,9 @@ const classes = [
 ];
 classes.forEach(item => { item.demo = true; });
 const catalogClasses = window.fa26DscCourses || [];
+const catalogSectionData = new Map();
+const selectedSections = new Map();
+let sectionDataStatus = 'loading';
 let activeClass = catalogClasses[0] || classes[0];
 let activeFloor = activeClass.floor;
 let isCampusView = false;
@@ -28,6 +31,143 @@ function announce(message) {
   toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+}
+
+function sectionCourseKey(course) {
+  const match = String(course).match(/^([A-Z]+)\s+(.+)$/);
+  return match ? `${match[1]} ${match[2]}` : String(course);
+}
+
+function formatSectionMeetings(section) {
+  const meetings = (section.meetings || []).filter(meeting => meeting.meeting_kind === 'class');
+  if (!meetings.length || meetings.some(meeting => meeting.is_tba)) return 'Meeting time TBA';
+  if (meetings.some(meeting => meeting.is_remote)) return 'Remote';
+  const days = [...new Set(meetings.map(meeting => meeting.day_name).filter(Boolean).map(day => day.slice(0, 3)))].join('/');
+  const start = meetings[0].start_time_display;
+  const end = meetings[0].end_time_display;
+  return [days, start && end ? `${start}–${end}` : 'Time TBA'].filter(Boolean).join(' · ');
+}
+
+function sectionLabel(section) {
+  const type = String(section.instruction_type_name || 'section').replace(/\b\w/g, char => char.toUpperCase());
+  const code = String(section.section_code || '').replace(/-(LE|DI|LA|SE|IN)$/i, '');
+  return `${type} ${code || section.section_id}`;
+}
+
+function sectionParentCode(section) {
+  return String(section.section_code || '').split('-')[0];
+}
+
+function sectionsForCourse(item) {
+  const records = catalogSectionData.get(sectionCourseKey(item.course)) || [];
+  const allSections = records.flatMap(record => record.sections || []);
+  if (!item.instructors?.length) return allSections;
+  const wanted = item.instructors.map(name => name.toLowerCase()).filter(name => !name.startsWith('+'));
+  const matched = allSections.filter(section => (section.instructors || []).some(name => wanted.includes(name.toLowerCase())));
+  return matched.length ? matched : allSections;
+}
+
+function renderSectionPicker(item) {
+  const picker = $('#sectionPicker');
+  const selects = $('#sectionSelects');
+  picker.hidden = item.dataType !== 'catalog';
+  selects.innerHTML = '';
+  if (item.dataType !== 'catalog') return;
+
+  if (sectionDataStatus === 'loading') {
+    $('#sectionPickerNote').textContent = 'Loading official section options…';
+    return;
+  }
+  if (sectionDataStatus === 'error') {
+    $('#sectionPickerNote').textContent = 'Section choices are temporarily unavailable. Open Class Planner to choose the official section.';
+    return;
+  }
+
+  const sections = sectionsForCourse(item);
+  if (!sections.length) {
+    $('#sectionPickerNote').textContent = 'No scheduled section details are published for this listing yet. Check Class Planner for updates.';
+    return;
+  }
+  const grouped = new Map();
+  sections.forEach(section => {
+    const type = section.instruction_type_name || 'section';
+    if (!grouped.has(type)) grouped.set(type, []);
+    grouped.get(type).push(section);
+  });
+  const chosen = selectedSections.get(item.id) || {};
+  $('#sectionPlannerLink').href = item.plannerUrl;
+  const selectedLecture = sections.find(section => section.section_id === chosen.lecture);
+  const parentCode = selectedLecture ? sectionParentCode(selectedLecture) : null;
+  for (const [type, options] of grouped) {
+    const label = document.createElement('label');
+    label.className = 'section-select-label';
+    label.textContent = type.replace(/\b\w/g, char => char.toUpperCase());
+    const select = document.createElement('select');
+    select.className = 'section-select';
+    select.dataset.component = type;
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = `Choose ${type}`;
+    select.appendChild(first);
+    const eligibleOptions = parentCode && type !== 'lecture'
+      ? options.filter(section => sectionParentCode(section) === parentCode)
+      : options;
+    eligibleOptions.forEach(section => {
+      const option = document.createElement('option');
+      option.value = section.section_id;
+      option.textContent = `${sectionLabel(section)} · ${formatSectionMeetings(section)}`;
+      option.dataset.label = sectionLabel(section);
+      option.dataset.meeting = formatSectionMeetings(section);
+      option.dataset.instructor = (section.instructors || []).join(', ');
+      select.appendChild(option);
+    });
+    if (chosen[type]) select.value = chosen[type];
+    label.appendChild(select);
+    selects.appendChild(label);
+  }
+  updateSelectedSectionSummary(item);
+}
+
+function updateSelectedSectionSummary(item) {
+  const selects = [...$('#sectionSelects').querySelectorAll('select')];
+  const selected = selects.map(select => ({ type: select.dataset.component, option: select.selectedOptions[0] }))
+    .filter(entry => entry.option?.value)
+    .map(entry => `${entry.option.dataset.label} · ${entry.option.dataset.meeting}${entry.option.dataset.instructor ? ` · ${entry.option.dataset.instructor}` : ''}`);
+  $('#sectionPickerNote').textContent = selected.length
+    ? `Selected: ${selected.join('  /  ')}. Room details aren’t included in the public section feed; confirm the room in Class Planner.`
+    : sectionDataStatus === 'loading' ? 'Loading official section options…' : 'Choose the lecture and any required discussion or lab section.';
+  const primary = selects.map(select => select.selectedOptions[0]).find(option => option?.value);
+  $('#roomName').textContent = primary ? primary.dataset.label : 'SELECT A SECTION';
+  $('#classTime').textContent = primary ? primary.dataset.meeting : `${item.units} units · ${item.level}`;
+  $('#locationUnavailable').querySelector('strong').textContent = primary ? 'Section selected · room still needed' : 'Choose a section to see its room';
+  $('#locationUnavailable').querySelector('p').textContent = primary
+    ? 'Your section choice is set. Open the course in UCSD Class Planner to confirm its exact building and room, then add that verified room here.'
+    : 'Choose your lecture and any required discussion or lab above. Then confirm the classroom in UCSD Class Planner; room numbers are not included in its public section feed.';
+  $('#mapBuildingName').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Choose a section to find its classroom';
+}
+
+async function loadOfficialSectionOptions() {
+  if (!catalogClasses.length) return;
+  try {
+    const courseKeys = [...new Set(catalogClasses.map(item => sectionCourseKey(item.course)))];
+    const response = await fetch('https://classplanner.apps.ucsd.edu/api/v1/public/catalog/courses/search', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ term_code: 'FA26', course_key: courseKeys, offset: 0, limit: 48 })
+    });
+    if (!response.ok) throw new Error(`Section catalog returned ${response.status}`);
+    const payload = await response.json();
+    (payload.courses || []).forEach(record => {
+      const key = `${record.subject_code} ${record.course_code}`;
+      if (!catalogSectionData.has(key)) catalogSectionData.set(key, []);
+      catalogSectionData.get(key).push(record);
+    });
+    sectionDataStatus = 'ready';
+  } catch (error) {
+    console.warn('Could not load official section options:', error);
+    sectionDataStatus = 'error';
+  }
+  if (activeClass.dataType === 'catalog') renderSectionPicker(activeClass);
 }
 
 function renderResults(query) {
@@ -67,6 +207,7 @@ function renderClass(item) {
   $('#planDesc').textContent = isCatalogListing ? 'Room information varies by section and is not shown in this course listing.' : ('Simplified floor plan with room ' + item.room + ' highlighted. Example data only.');
   $('#locationUnavailable').hidden = !isCatalogListing;
   $('#mapSectionTitle').textContent = isCatalogListing ? 'CONFIRM YOUR CLASSROOM' : 'EXPLORE THE BUILDING';
+  renderSectionPicker(item);
   $('#mapScale').hidden = isCatalogListing;
   $('#mapBottom').hidden = isCatalogListing;
   $('#plannerCourseLink').href = isCatalogListing ? item.plannerUrl : 'https://classplanner.apps.ucsd.edu/search';
@@ -277,6 +418,28 @@ $('#addVerifiedRoom').addEventListener('click', () => {
   $('#classEntry').elements.name.value = activeClass.name + (activeClass.topic ? ' · ' + activeClass.topic : '');
   $('#classEntry').elements.building.focus();
 });
+$('#sectionSelects').addEventListener('change', event => {
+  const select = event.target.closest('select[data-component]');
+  if (!select || activeClass.dataType !== 'catalog') return;
+  const chosen = selectedSections.get(activeClass.id) || {};
+  if (select.value) chosen[select.dataset.component] = select.value;
+  else delete chosen[select.dataset.component];
+  selectedSections.set(activeClass.id, chosen);
+  if (select.dataset.component === 'lecture') {
+    const sections = sectionsForCourse(activeClass);
+    const selectedLecture = sections.find(section => section.section_id === select.value);
+    const parentCode = selectedLecture ? sectionParentCode(selectedLecture) : null;
+    for (const type of Object.keys(chosen)) {
+      if (type === 'lecture') continue;
+      const dependent = sections.find(section => section.section_id === chosen[type]);
+      if (!dependent || sectionParentCode(dependent) !== parentCode) delete chosen[type];
+    }
+    selectedSections.set(activeClass.id, chosen);
+    renderSectionPicker(activeClass);
+  } else {
+    updateSelectedSectionSummary(activeClass);
+  }
+});
 $('#classEntry').addEventListener('submit', event => {
   event.preventDefault();
   const data = new FormData(event.currentTarget);
@@ -376,3 +539,4 @@ if (shared.has('course') && shared.has('building') && shared.has('room')) {
 renderSaved();
 renderSchedule();
 renderClass(activeClass);
+loadOfficialSectionOptions();
