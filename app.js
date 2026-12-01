@@ -208,7 +208,7 @@ function updateSelectedSectionSummary(item) {
     .filter(entry => entry.option?.value)
     .map(entry => `${entry.option.dataset.label} · ${entry.option.dataset.meeting}${entry.option.dataset.instructor ? ` · ${entry.option.dataset.instructor}` : ''}`);
   $('#sectionPickerNote').textContent = selected.length
-    ? `Selected: ${selected.join('  /  ')}. ${selects.map(select => select.selectedOptions[0]?.dataset.locationStatus).filter(Boolean).join(' ')}${selects.some(select => select.selectedOptions[0]?.dataset.locations !== '[]') ? ' The map below focuses the assigned building.' : ''}`
+    ? `Selected: ${selected.join('  /  ')}. ${selects.map(select => select.selectedOptions[0]?.dataset.locationStatus).filter(Boolean).join(' ')}${selects.some(select => select.selectedOptions[0]?.value && JSON.parse(select.selectedOptions[0].dataset.locations || '[]').length) ? ' The map below focuses the assigned building.' : ''}`
     : sectionDataStatus === 'loading' ? 'Loading official lecture options…' : 'Choose a lecture to show its building on the map.';
   const primary = selects.map(select => select.selectedOptions[0]).find(option => option?.value);
   const locations = selects.map(select => select.selectedOptions[0])
@@ -218,6 +218,11 @@ function updateSelectedSectionSummary(item) {
   const rooms = [...new Set(locations.map(location => location.room).filter(Boolean))];
   const locationStatus = primary?.dataset.locationStatus || '';
   $('#officialCampusMap').src = campusMapUrl(locations);
+  const mapLink = $('#officialCampusMapLink');
+  if (mapLink) {
+    mapLink.href = locations.length ? campusMapUrl(locations) : 'https://campusmap.ucsd.edu/';
+    mapLink.textContent = locations.length ? 'Open highlighted map ↗' : 'Campus map';
+  }
   $('#addVerifiedRoom').disabled = !primary;
   $('#addVerifiedRoom').textContent = primary ? '＋ Add this lecture’s room to RoomScout' : 'Choose a lecture first';
   const lectureCount = sectionsForCourse(item).length;
@@ -230,6 +235,8 @@ function updateSelectedSectionSummary(item) {
   $('#routeSummary').textContent = locations.length
     ? locations.map(location => [campusBuildingNames[location.code] || location.building || location.code, location.room && `Room ${location.room}`].filter(Boolean).join(' · ')).join(' / ')
     : (locationStatus || 'Select a lecture above to focus its building on the UCSD map.');
+  updateScheduleButton();
+  if (scheduleIds.includes(item.id)) renderSchedule();
 }
 
 function renderResults(query) {
@@ -287,7 +294,9 @@ function renderClass(item) {
   $('#shareButton').hidden = isCatalogListing;
   if (isCatalogListing) {
     $('#scheduleAdd').hidden = true;
-    $('#dataNote').querySelector('p').innerHTML = 'Section meeting rooms are from <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a>. Choose a lecture to focus the assigned building on UCSD’s campus map; remote and TBA sections have no building to highlight.';
+    $('#dataNote').querySelector('p').innerHTML = 'Room assignments were checked in <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a> on Nov 30, 2026. Choose a lecture to focus its building on the UCSD map. Remote and TBA sections have no building to highlight; check Class Planner for schedule changes.';
+    $('#officialCampusMapLink').href = 'https://campusmap.ucsd.edu/';
+    $('#officialCampusMapLink').textContent = 'Campus map';
   } else if (item.demo) {
     $('#scheduleAdd').hidden = false;
     $('#dataNote').querySelector('p').innerHTML = '<strong>Prototype data</strong> — example courses and rooms help you explore the experience. Confirm your actual classroom in the UCSD schedule.';
@@ -355,10 +364,12 @@ function renderSaved() {
 
 function allClasses() { return [...catalogClasses, ...classes, ...customClasses]; }
 function updateScheduleButton() {
-  $('#scheduleAdd').hidden = activeClass.dataType === 'catalog';
+  $('#scheduleAdd').hidden = false;
   const included = scheduleIds.includes(activeClass.id);
+  const hasSelectedLecture = activeClass.dataType !== 'catalog' || Boolean(selectedSections.get(activeClass.id)?.lecture);
+  $('#scheduleAdd').disabled = !included && !hasSelectedLecture;
   $('#scheduleAdd').classList.toggle('added', included);
-  $('#scheduleAdd').textContent = included ? '✓ Added to My day' : '＋ Add to My day';
+  $('#scheduleAdd').textContent = included ? '✓ Added to My day' : (activeClass.dataType === 'catalog' ? '＋ Add selected lecture to My day' : '＋ Add to My day');
   $('#scheduleAdd').setAttribute('aria-pressed', String(included));
   $('#scheduleCount').textContent = String(scheduleIds.length);
 }
@@ -376,8 +387,30 @@ function entryDays(item) {
   const schedulePart = (item.time || '').split('·')[0].toLowerCase();
   return ['mon','tue','wed','thu','fri','sat','sun'].filter(day => schedulePart.includes(day)).join(' ');
 }
+function scheduleEntry(item) {
+  if (item.dataType !== 'catalog') return item;
+  const selectedId = selectedSections.get(item.id)?.lecture;
+  const lecture = sectionsForCourse(item).find(section => section.section_id === selectedId);
+  if (!lecture) return item;
+  const meeting = (lecture.meetings || []).find(value => value.meeting_kind === 'class');
+  const location = meetingLocations(lecture)[0];
+  return {
+    ...item,
+    section: sectionLabel(lecture),
+    days: sectionDays(lecture).join(', '),
+    time: [sectionDays(lecture).join('/'), meeting?.start_time_display || 'Time TBA'].filter(Boolean).join(' · '),
+    duration: sectionDuration(lecture),
+    durationMinutes: (() => {
+      const start = sectionMeetingMinutes(meeting?.start_time_display);
+      const end = sectionMeetingMinutes(meeting?.end_time_display);
+      return start !== null && end !== null && end > start ? end - start : 50;
+    })(),
+    building: location ? (campusBuildingNames[location.code] || location.building || location.code) : (meeting?.is_remote ? 'Remote' : 'Location TBA'),
+    room: location?.room || ''
+  };
+}
 function renderSchedule() {
-  const entries = allClasses().filter(item => scheduleIds.includes(item.id));
+  const entries = scheduleIds.map(id => allClasses().find(item => item.id === id)).filter(Boolean).map(scheduleEntry);
   $('#scheduleCount').textContent = String(entries.length);
   if (!entries.length) {
     $('#scheduleList').innerHTML = '<div class="empty-saved">Add classes to My day to see your weekly plan and spot time overlaps.</div>';
@@ -393,11 +426,11 @@ function renderSchedule() {
         const otherStart = toMinutes(other.time), otherEnd = otherStart == null ? null : otherStart + Number(other.durationMinutes || parseInt(other.duration, 10) || 50);
         return start != null && otherStart != null && start < otherEnd && otherStart < end;
       });
-      return `<button class="schedule-item ${conflict ? 'conflict' : ''}" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>${conflict ? '⚠ overlap' : 'View ↗'}</span></button>`;
+      return `<button class="schedule-item ${conflict ? 'conflict' : ''}" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}${item.section ? ' · ' + esc(item.section) : ''}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>${conflict ? '⚠ overlap' : 'View ↗'}</span></button>`;
     }).join('');
     return `<div class="schedule-day"><h4>${day}</h4>${rows}</div>`;
   }).join('');
-  const noDays = entries.filter(item => !entryDays(item)).map(item => `<button class="schedule-item" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>View ↗</span></button>`).join('');
+  const noDays = entries.filter(item => !entryDays(item)).map(item => `<button class="schedule-item" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}${item.section ? ' · ' + esc(item.section) : ''}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>View ↗</span></button>`).join('');
   $('#scheduleList').innerHTML = html + (noDays ? `<div class="schedule-day"><h4>Days not set</h4>${noDays}</div>` : '');
 }
 function updateRouteSteps() {
@@ -464,6 +497,7 @@ $('#scheduleToggle').addEventListener('click', () => {
 });
 $('#closeSchedule').addEventListener('click', () => { $('#schedulePanel').hidden = true; $('#scheduleToggle').setAttribute('aria-pressed', 'false'); });
 $('#scheduleAdd').addEventListener('click', () => {
+  if (activeClass.dataType === 'catalog' && !selectedSections.get(activeClass.id)?.lecture) { announce('Choose a lecture first'); return; }
   if (scheduleIds.includes(activeClass.id)) scheduleIds = scheduleIds.filter(id => id !== activeClass.id);
   else scheduleIds.push(activeClass.id);
   localStorage.setItem('roomscout-schedule', JSON.stringify(scheduleIds));

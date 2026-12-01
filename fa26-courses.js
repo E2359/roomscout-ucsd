@@ -1,5 +1,5 @@
 // Fall 2026 DSC listings collected from UC San Diego's public Class Planner on 2026-11-30.
-// These are course listings (not each lecture/discussion section). Exact rooms must be checked per section.
+// Section-level meeting times and locations are in fa26-lectures.js; refresh both snapshots when UCSD updates the term.
 window.fa26DscCourses = [
   {course:'DSC 010',name:'Principles of Data Science',units:4,level:'Lower division',sections:15,instructors:['Janine Tiefenbruck','Peter Chi']},
   {course:'DSC 020',name:'Programming and Basic Data Structures for Data Science',units:4,level:'Lower division',sections:2,instructors:['Marina Langlois']},

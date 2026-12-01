@@ -8,7 +8,7 @@ RoomScout is a browser-only UC San Diego classroom finder concept. It helps stud
 - **Project page:** [What it does and how to use it](https://e2359.github.io/roomscout-ucsd/project.html)
 - **Repository:** [E2359/roomscout-ucsd](https://github.com/E2359/roomscout-ucsd)
 
-Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). Choose a lecture section to see its verified building and room, and the UCSD campus map will focus on that building. Remote and TBA sections are labeled without a campus building. Lecture and room data are bundled with the site so they load on GitHub Pages, and selected lectures stay saved in this browser. Official UCSD classroom photos, floor plans, and campus maps are linked beside the schematic. Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage.
+Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). Choose a lecture section to see its verified building and room, then open the focused UCSD map or add the lecture directly to My Day. Remote and TBA sections are labeled without a campus building. Lecture and room data are bundled with the site so they load on GitHub Pages, and selected lectures stay saved in this browser. Official UCSD classroom photos, floor plans, and campus maps are linked beside the map. Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage.
 
 ## Project notes
 
