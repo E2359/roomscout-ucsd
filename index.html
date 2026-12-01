@@ -33,11 +33,11 @@
           <input id="courseSearch" type="search" autocomplete="off" placeholder="Try “DSC 190” or “Warren”" aria-describedby="searchHint" />
           <kbd>↵</kbd>
         </label>
-        <p class="search-hint" id="searchHint">Search by course, building, or room.</p>
+        <p class="search-hint" id="searchHint">Fall 2026 · search 41 official DSC listings, or enter a room.</p>
         <div class="suggestion-row" aria-label="Popular searches">
+          <button class="suggestion" data-query="DSC 010">DSC 010</button>
+          <button class="suggestion" data-query="DSC 102">DSC 102</button>
           <button class="suggestion" data-query="DSC 190">DSC 190</button>
-          <button class="suggestion" data-query="CSE 11">CSE 11</button>
-          <button class="suggestion" data-query="MATH 18">MATH 18</button>
         </div>
         <div class="search-actions"><button class="add-class-button" id="addClassToggle">＋ Add my class</button><a href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Official schedule ↗</a></div>
 
@@ -114,6 +114,7 @@
             <circle class="start-dot" cx="54" cy="323" r="8"/><text class="start-label" x="82" y="374">YOU ARE HERE · MAIN ENTRY</text>
             <g class="you-pin" transform="translate(428 62)"><circle r="17"/><path d="M0-8v17M-8 0h16"/></g>
           </svg>
+          <div class="location-unavailable" id="locationUnavailable" hidden><span class="location-icon">⌖</span><strong>Choose a section to see its room</strong><p>Fall 2026 course listings do not have one shared room. Check the exact lecture in UCSD Class Planner, then add its verified building and room to visualize it.</p><a id="plannerCourseLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Open this course in Class Planner ↗</a><button type="button" id="addVerifiedRoom">＋ Add verified room</button></div>
           <div class="map-controls"><button class="zoom-btn" id="zoomIn" aria-label="Zoom in">+</button><button class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button><button class="locate-btn" id="locateButton" aria-label="Center route">⌖</button></div>
           <div class="floor-switch" role="group" aria-label="Choose floor"><span class="floor-caption">FLOOR</span><button data-floor="1">01</button><button class="active" data-floor="2">02</button><button data-floor="3">03</button></div>
         </div>
@@ -141,6 +142,7 @@
   </main>
   <footer><span>ROOMSCOUT <span class="footer-divider">/</span> A UC SAN DIEGO STUDENT TOOL CONCEPT</span><span><a href="project.html" class="project-link">About this project ↗</a> · Built to make campus feel a little smaller. <span class="footer-star">✳</span></span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="fa26-courses.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

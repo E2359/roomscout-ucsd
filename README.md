@@ -8,7 +8,7 @@ RoomScout is a browser-only UC San Diego classroom finder concept. It helps stud
 - **Project page:** [What it does and how to use it](https://e2359.github.io/roomscout-ucsd/project.html)
 - **Repository:** [E2359/roomscout-ucsd](https://github.com/E2359/roomscout-ucsd)
 
-Search **DSC 190**, **CSE 11**, or **MATH 18**. Add your own course, building, room, floor, and meeting time after checking the [official UCSD Class Planner](https://classplanner.apps.ucsd.edu/search). Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage. Share a room link, review schematic route steps, and flag overlapping class times in My day.
+Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). The app includes official listing titles, instructors, units, and section counts. Open a course in the [official UCSD Class Planner](https://classplanner.apps.ucsd.edu/search) to choose your exact section and verify its room. Add that room in RoomScout to visualize it. Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage.
 
 ## Project notes
 
@@ -16,7 +16,7 @@ See [`project.html`](project.html) for the problem, features, examples, and data
 
 ## Data status
 
-The built-in course times, classroom assignments, building labels, amenities, and diagrams are illustrative demo content. They are not an official UC San Diego schedule or architectural plan. Student-added class details are user-provided and remain local to the browser. Verify room changes in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Directions and maps are schematic and should not be used as authoritative wayfinding.
+The Fall 2026 DSC course listings in fa26-courses.js come from the official Class Planner search. The five other built-in examples, their meeting times, room assignments, amenities, and all diagrams are illustrative; they are not official UCSD classroom or architectural data. A course can have multiple lecture sections and room assignments, so verify the exact section in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Student-added class details stay in this browser. Directions and maps are schematic and should not be used as authoritative wayfinding.
 
 ## Run locally
 
