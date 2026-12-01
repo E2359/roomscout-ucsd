@@ -22,7 +22,7 @@
     <section class="intro">
       <div class="eyebrow"><span class="eyebrow-line"></span> LESS LOST, MORE ON TIME</div>
       <h1>Your next class,<br><span>right this way.</span></h1>
-      <p class="intro-copy">Search a Fall 2026 DSC course, choose a lecture, then confirm its room with UCSD’s official tools.</p>
+      <p class="intro-copy">Search Fall 2026 DSC lectures and explore UCSD’s campus map right away.</p>
     </section>
 
     <section class="workspace" aria-label="Classroom finder">
@@ -69,7 +69,8 @@
             <div class="section-picker-head"><strong>Choose a lecture</strong><span>FALL 2026</span></div>
             <div class="section-selects" id="sectionSelects"></div>
             <p class="section-picker-note" id="sectionPickerNote" aria-live="polite">Select a lecture section to view its meeting time.</p>
-            <a id="sectionPlannerLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Confirm this section’s room in Class Planner ↗</a>
+            <a id="sectionPlannerLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Look up this lecture in Class Planner ↗</a>
+            <button class="add-lecture-room" id="addVerifiedRoom" type="button" disabled>Add this lecture’s room to RoomScout</button>
           </div>
           <div class="card-footer"><span class="tag"><span class="tag-dot"></span><span id="floorLabel">2ND FLOOR</span></span><button class="route-link" id="routeButton" aria-expanded="false">How to get there <span>↗</span></button></div>
           <button class="schedule-add" id="scheduleAdd" aria-pressed="false">＋ Add to My day</button>
@@ -87,7 +88,7 @@
         <div class="data-note" id="dataNote"><span>ⓘ</span><p><strong>Prototype data</strong> — example courses and rooms help you explore the experience. Confirm your actual classroom in the UCSD schedule.</p></div>
       </aside>
 
-      <section class="visual-panel" aria-label="Schematic building floor plan with links to official UC San Diego maps">
+      <section class="visual-panel" aria-label="UC San Diego campus map and schematic floor plan">
         <div class="visual-topline">
           <div class="section-label"><span class="step-number">02</span><span id="mapSectionTitle">EXPLORE THE BUILDING</span></div>
           <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Schematic campus view</button>
@@ -98,6 +99,7 @@
         </div>
         <div class="plan-stage" id="planStage">
           <div class="map-caption"><span class="live-dot"></span><span id="planCaption">LEVEL 02 · ROOM 2305</span><span class="map-scale" id="mapScale">NOT TO SCALE</span></div>
+          <iframe class="official-campus-map" id="officialCampusMap" src="https://campusmap.ucsd.edu/" title="Official UC San Diego interactive campus map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
           <svg class="floorplan" viewBox="0 0 740 410" role="img" aria-labelledby="planTitle planDesc">
             <title id="planTitle">Interactive schematic floor plan</title><desc id="planDesc">A simplified floor plan. The selected classroom is highlighted in teal.</desc>
             <defs>
@@ -121,12 +123,11 @@
             <circle class="start-dot" cx="54" cy="323" r="8"/><text class="start-label" x="82" y="374">YOU ARE HERE · MAIN ENTRY</text>
             <g class="you-pin" transform="translate(428 62)"><circle r="17"/><path d="M0-8v17M-8 0h16"/></g>
           </svg>
-          <div class="location-unavailable" id="locationUnavailable" hidden><span class="location-icon">⌖</span><strong>Choose a lecture to find its room</strong><p>Confirm the exact building and room in UCSD Class Planner. Then add that location to preview it here.</p><a id="plannerCourseLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Open this course in Class Planner ↗</a><button type="button" id="addVerifiedRoom" disabled>Choose a lecture first</button></div>
           <div class="map-controls"><button class="zoom-btn" id="zoomIn" aria-label="Zoom in">+</button><button class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button><button class="locate-btn" id="locateButton" aria-label="Center route">⌖</button></div>
           <div class="floor-switch" role="group" aria-label="Choose floor"><span class="floor-caption">FLOOR</span><button data-floor="1">01</button><button class="active" data-floor="2">02</button><button data-floor="3">03</button></div>
         </div>
         <div class="map-bottom" id="mapBottom">
-          <div class="route-summary"><div class="route-symbol">↗</div><div><strong>From the main entrance</strong><span id="routeSummary">Straight down the hall · about 2 min</span></div></div>
+          <div class="route-summary"><div class="route-symbol">↗</div><div><strong id="mapSummaryTitle">From the main entrance</strong><span id="routeSummary">Straight down the hall · about 2 min</span></div></div>
           <button class="directions-button" id="directionsButton">Start route <span>→</span></button>
         </div>
         <div class="official-map-links" aria-label="Official UC San Diego map resources">

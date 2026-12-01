@@ -108,7 +108,6 @@ function renderSectionPicker(item) {
   selects.innerHTML = '';
   if (item.dataType !== 'catalog') return;
   $('#sectionPlannerLink').href = item.plannerUrl;
-  $('#plannerCourseLink').href = item.plannerUrl;
   $('#addVerifiedRoom').disabled = true;
   $('#addVerifiedRoom').textContent = 'Choose a lecture first';
 
@@ -124,8 +123,6 @@ function renderSectionPicker(item) {
   const sections = sectionsForCourse(item);
   if (!sections.length) {
     $('#sectionPickerNote').textContent = 'No lecture options are listed for this course. Check Class Planner for its available sections.';
-    $('#locationUnavailable').querySelector('strong').textContent = 'No lecture options listed';
-    $('#locationUnavailable').querySelector('p').textContent = 'Check the official Class Planner listing for the available section type and its assigned room.';
     return;
   }
   const grouped = new Map();
@@ -169,20 +166,18 @@ function updateSelectedSectionSummary(item) {
     .filter(entry => entry.option?.value)
     .map(entry => `${entry.option.dataset.label} · ${entry.option.dataset.meeting}${entry.option.dataset.instructor ? ` · ${entry.option.dataset.instructor}` : ''}`);
   $('#sectionPickerNote').textContent = selected.length
-    ? `Selected: ${selected.join('  /  ')}. Room details aren’t included in the public section feed; confirm the room in Class Planner.`
+    ? `Selected: ${selected.join('  /  ')}. Search the map below while checking the room in Class Planner.`
     : sectionDataStatus === 'loading' ? 'Loading official lecture options…' : 'Choose a lecture section to see its meeting time.';
   const primary = selects.map(select => select.selectedOptions[0]).find(option => option?.value);
   $('#addVerifiedRoom').disabled = !primary;
-  $('#addVerifiedRoom').textContent = primary ? '＋ Add this lecture’s room' : 'Choose a lecture first';
+  $('#addVerifiedRoom').textContent = primary ? '＋ Add this lecture’s room to RoomScout' : 'Choose a lecture first';
   const lectureCount = sectionsForCourse(item).length;
   $('#roomName').textContent = primary ? primary.dataset.label : 'SELECT A SECTION';
   $('#classTime').textContent = primary ? primary.dataset.meeting : `${item.units} units · ${item.level}`;
   $('#classDuration').textContent = primary ? primary.dataset.duration : `${lectureCount} lecture option${lectureCount === 1 ? '' : 's'}`;
-  $('#locationUnavailable').querySelector('strong').textContent = primary ? 'Section selected · room still needed' : 'Choose a section to see its room';
-  $('#locationUnavailable').querySelector('p').textContent = primary
-    ? 'Your section choice is set. Open the course in UCSD Class Planner to confirm its exact building and room, then add that verified room here.'
-    : 'Choose a lecture above, then confirm its classroom in UCSD Class Planner. Room numbers are not included in the public section feed.';
-  $('#mapBuildingName').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Choose a section to find its classroom';
+  $('#mapBuildingName').textContent = 'Explore the UC San Diego campus';
+  $('#mapSummaryTitle').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Campus map is ready';
+  $('#routeSummary').textContent = 'Search or zoom the official map to find your lecture building.';
 }
 
 function renderResults(query) {
@@ -212,38 +207,34 @@ function renderClass(item) {
   const lectureCount = isCatalogListing ? sectionsForCourse(item).length : 0;
   $('#classDuration').textContent = isCatalogListing ? (lectureCount + ' lecture option' + (lectureCount === 1 ? '' : 's')) : (item.duration || '');
   $('#floorLabel').textContent = isCatalogListing ? 'FALL 2026 LISTING' : ordinal(activeFloor) + ' FLOOR';
-  $('#mapBuildingOverline').textContent = isCatalogListing ? 'FA26 · OFFICIAL COURSE LISTING' : (item.buildingCode || 'YOUR SAVED LOCATION');
-  $('#mapBuildingName').textContent = isCatalogListing ? 'Choose a section to find its classroom' : item.building;
-  if (isCatalogListing) {
-    $('#locationUnavailable').querySelector('strong').textContent = 'Choose a lecture to find its room';
-    $('#locationUnavailable').querySelector('p').textContent = 'Confirm the exact building and room in UCSD Class Planner. Then add that location to preview it here.';
-  }
-  $('#planCaption').textContent = isCatalogListing ? 'ROOM VARIES BY SECTION' : ('LEVEL 0' + activeFloor + ' · ROOM ' + item.room);
+  $('#mapBuildingOverline').textContent = isCatalogListing ? 'UCSD · OFFICIAL CAMPUS MAP' : (item.buildingCode || 'YOUR SAVED LOCATION');
+  $('#mapBuildingName').textContent = isCatalogListing ? 'Explore the UC San Diego campus' : item.building;
+  $('#planCaption').textContent = isCatalogListing ? 'SEARCH UCSD BUILDINGS' : ('LEVEL 0' + activeFloor + ' · ROOM ' + item.room);
   $('#svgRoomType').textContent = isCatalogListing ? 'COURSE' : item.roomType;
   $('#svgRoomNum').textContent = isCatalogListing ? item.course.replace('DSC ', '') : item.room;
-  $('#routeSummary').textContent = isCatalogListing ? 'Open a section in Class Planner to confirm its room' : (item.route || ('Follow signs to floor ' + activeFloor + ' · schematic route'));
+  $('#routeSummary').textContent = isCatalogListing ? 'Search or zoom the official map to find your lecture building.' : (item.route || ('Follow signs to floor ' + activeFloor + ' · schematic route'));
+  $('#mapSummaryTitle').textContent = isCatalogListing ? 'Campus map is ready' : 'From the main entrance';
   $('#amenityText').textContent = item.amenities || 'Amenities not verified for this location';
   $('#accessText').textContent = 'Check building signage for the step-free entrance and elevator';
   $('#planTitle').textContent = isCatalogListing ? (item.course + ', Fall 2026 course listing') : (item.building + ', level ' + activeFloor);
   $('#planDesc').textContent = isCatalogListing ? 'Room information varies by section and is not shown in this course listing.' : ('Simplified floor plan with room ' + item.room + ' highlighted. Example data only.');
-  $('#locationUnavailable').hidden = !isCatalogListing;
-  $('#mapSectionTitle').textContent = isCatalogListing ? 'CONFIRM YOUR CLASSROOM' : 'EXPLORE THE BUILDING';
+  $('#mapSectionTitle').textContent = isCatalogListing ? 'EXPLORE CAMPUS' : 'EXPLORE THE BUILDING';
   renderSectionPicker(item);
   $('#mapScale').hidden = isCatalogListing;
-  $('#mapBottom').hidden = isCatalogListing;
-  $('#plannerCourseLink').href = isCatalogListing ? item.plannerUrl : 'https://classplanner.apps.ucsd.edu/search';
+  $('#mapBottom').hidden = false;
   $('#mapMode').hidden = isCatalogListing;
   $('#expandMap').hidden = isCatalogListing;
   $('.map-controls').hidden = isCatalogListing;
   $('.floor-switch').hidden = isCatalogListing;
   $('.floorplan').style.display = isCatalogListing ? 'none' : 'block';
+  $('#officialCampusMap').hidden = !isCatalogListing;
   $('#routeButton').hidden = isCatalogListing;
   $('#directionsButton').hidden = isCatalogListing;
   $('#saveButton').hidden = isCatalogListing;
   $('#shareButton').hidden = isCatalogListing;
   if (isCatalogListing) {
     $('#scheduleAdd').hidden = true;
-    $('#dataNote').querySelector('p').innerHTML = 'Official Fall 2026 DSC listing. Room information is lecture-specific; open the <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a> to confirm the selected room, then add it here.';
+    $('#dataNote').querySelector('p').innerHTML = 'Official Fall 2026 DSC listing. The public course feed omits classroom assignments; use the campus map now and check the selected lecture’s room in <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a>.';
   } else if (item.demo) {
     $('#scheduleAdd').hidden = false;
     $('#dataNote').querySelector('p').innerHTML = '<strong>Prototype data</strong> — example courses and rooms help you explore the experience. Confirm your actual classroom in the UCSD schedule.';
@@ -276,11 +267,13 @@ function updateFloorButtons() {
 
 function updateFloorVisual() {
   if (activeClass.dataType === 'catalog') {
-    $('#locationUnavailable').hidden = false;
-    $('#planCaption').textContent = 'ROOM VARIES BY SECTION';
-    $('#routeSummary').textContent = 'Open a section in Class Planner to confirm its room';
+    $('#officialCampusMap').hidden = false;
+    $('.floorplan').style.display = 'none';
+    $('#planCaption').textContent = 'SEARCH UCSD BUILDINGS';
+    $('#routeSummary').textContent = 'Search or zoom the official map to find your lecture building.';
     return;
   }
+  $('#officialCampusMap').hidden = true;
   const sameFloor = activeFloor === activeClass.floor;
   $('.room[data-room="selected"]').classList.toggle('off-floor', !sameFloor);
   $('#planCaption').textContent = 'LEVEL 0' + activeFloor + ' · ' + (sameFloor ? 'ROOM ' + activeClass.room : 'FLOOR OVERVIEW');
