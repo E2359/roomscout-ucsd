@@ -430,12 +430,41 @@ function renderSchedule() {
         const otherStart = toMinutes(other.time), otherEnd = otherStart == null ? null : otherStart + Number(other.durationMinutes || parseInt(other.duration, 10) || 50);
         return start != null && otherStart != null && start < otherEnd && otherStart < end;
       });
-      return `<button class="schedule-item ${conflict ? 'conflict' : ''}" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}${item.section ? ' · ' + esc(item.section) : ''}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>${conflict ? '⚠ overlap' : 'View ↗'}</span></button>`;
+      const row = `<button class="schedule-item ${conflict ? 'conflict' : ''}" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}${item.section ? ' · ' + esc(item.section) : ''}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>${conflict ? '⚠ overlap' : 'View ↗'}</span></button>`;
+      const next = list[index + 1];
+      if (!next) return row;
+      const nextStart = toMinutes(next.time);
+      const gap = end === null || nextStart === null ? null : nextStart - end;
+      return row + renderWalkTransition(item, next, gap);
     }).join('');
     return `<div class="schedule-day"><h4>${day}</h4>${rows}</div>`;
   }).join('');
   const noDays = entries.filter(item => !entryDays(item)).map(item => `<button class="schedule-item" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}${item.section ? ' · ' + esc(item.section) : ''}</strong><span>${esc(item.time || 'Time not added')} · ${esc(item.building)} ${esc(item.room)}</span></span><span>View ↗</span></button>`).join('');
   $('#scheduleList').innerHTML = html + (noDays ? `<div class="schedule-day"><h4>Days not set</h4>${noDays}</div>` : '');
+}
+function renderWalkTransition(from, to, gap) {
+  const minutes = gap === null ? 'Time gap unavailable' : gap < 0 ? `${Math.abs(gap)} min overlap` : `${gap} min between classes`;
+  const tight = gap !== null && gap >= 0 && gap < 15;
+  const knownBuilding = item => item.building && !/^(remote|location tba|your saved location)$/i.test(item.building.trim());
+  const heading = tight ? 'Tight turnaround' : 'Next class';
+  if (from.demo || to.demo) {
+    return `<div class="walk-transition walk-transition-muted"><span class="walk-icon">↗</span><span><strong>Example route</strong><small>${esc(minutes)} · sample classes use illustrative locations.</small></span></div>`;
+  }
+  if (!knownBuilding(from) || !knownBuilding(to)) {
+    return `<div class="walk-transition walk-transition-muted"><span class="walk-icon">↗</span><span><strong>Route unavailable</strong><small>${esc(minutes)} · a class location is not confirmed.</small></span></div>`;
+  }
+  if (from.building.toLowerCase() === to.building.toLowerCase()) {
+    return `<div class="walk-transition walk-transition-same"><span class="walk-icon">↗</span><span><strong>${tight ? 'Tight room change' : 'Same building'}</strong><small>${esc(minutes)} · ${esc(from.building)}.</small></span></div>`;
+  }
+  const params = new URLSearchParams({
+    api: '1',
+    origin: `${from.building}, UC San Diego, La Jolla, CA`,
+    destination: `${to.building}, UC San Diego, La Jolla, CA`,
+    travelmode: 'walking'
+  });
+  const directionsUrl = `https://www.google.com/maps/dir/?${params.toString()}`;
+  const tightClass = tight ? ' walk-transition-tight' : '';
+  return `<div class="walk-transition${tightClass}"><span class="walk-icon">↗</span><span><strong>${heading}</strong><small>${esc(from.building)} → ${esc(to.building)} · ${esc(minutes)}</small></span><a href="${esc(directionsUrl)}" target="_blank" rel="noreferrer">Walking directions ↗</a></div>`;
 }
 function updateRouteSteps() {
   const floor = Number(activeClass.floor) || 1;
