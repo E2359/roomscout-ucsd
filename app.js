@@ -292,6 +292,10 @@ function renderClass(item) {
   $('#directionsButton').hidden = isCatalogListing;
   $('#saveButton').hidden = isCatalogListing;
   $('#shareButton').hidden = isCatalogListing;
+  if (!isCatalogListing) {
+    $('#officialCampusMapLink').href = 'https://campusmap.ucsd.edu/';
+    $('#officialCampusMapLink').textContent = 'Campus map';
+  }
   if (isCatalogListing) {
     $('#scheduleAdd').hidden = true;
     $('#dataNote').querySelector('p').innerHTML = 'Room assignments were checked in <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a> on Nov 30, 2026. Choose a lecture to focus its building on the UCSD map. Remote and TBA sections have no building to highlight; check Class Planner for schedule changes.';
