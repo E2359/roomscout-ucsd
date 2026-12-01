@@ -8,7 +8,7 @@ RoomScout is a browser-only UC San Diego classroom finder concept. It helps stud
 - **Project page:** [What it does and how to use it](https://e2359.github.io/roomscout-ucsd/project.html)
 - **Repository:** [E2359/roomscout-ucsd](https://github.com/E2359/roomscout-ucsd)
 
-Search **DSC 190**, **CSE 11**, or **MATH 18**. Select a result to update the destination, switch floors, toggle between the indoor plan and campus view, zoom the map, and save the sample class. Saved places stay in the same browser using local storage.
+Search **DSC 190**, **CSE 11**, or **MATH 18**. Add your own course, building, room, floor, and meeting time after checking the [official UCSD Class Planner](https://classplanner.apps.ucsd.edu/search). Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage. Share a room link, review schematic route steps, and flag overlapping class times in My day.
 
 ## Project notes
 
@@ -16,7 +16,7 @@ See [`project.html`](project.html) for the problem, features, examples, and data
 
 ## Data status
 
-Course times, classroom assignments, building labels, amenities, and diagrams are illustrative demo content. They are not an official UC San Diego schedule or architectural plan. Replace the entries in `app.js` and the schematic with verified data before students rely on the app.
+The built-in course times, classroom assignments, building labels, amenities, and diagrams are illustrative demo content. They are not an official UC San Diego schedule or architectural plan. Student-added class details are user-provided and remain local to the browser. Verify room changes in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Directions and maps are schematic and should not be used as authoritative wayfinding.
 
 ## Run locally
 
