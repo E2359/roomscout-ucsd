@@ -22,7 +22,7 @@
     <section class="intro">
       <div class="eyebrow"><span class="eyebrow-line"></span> LESS LOST, MORE ON TIME</div>
       <h1>Your next class,<br><span>right this way.</span></h1>
-      <p class="intro-copy">Search a course or room number. We’ll get you from campus to your seat, one floor at a time.</p>
+      <p class="intro-copy">Search a Fall 2026 DSC course, choose a lecture, then confirm its room with UCSD’s official tools.</p>
     </section>
 
     <section class="workspace" aria-label="Classroom finder">
@@ -43,13 +43,14 @@
 
         <div class="result-list" id="resultList" role="listbox" aria-label="Search results"></div>
         <form class="class-entry" id="classEntry" hidden>
+          <input name="section" type="hidden" />
           <div class="class-entry-head"><div><span class="card-kicker">YOUR OWN CLASS</span><h3>Save a room</h3></div><button type="button" class="close-entry" id="closeEntry" aria-label="Close form">×</button></div>
           <label>Course code<input name="course" required maxlength="24" placeholder="e.g. CSE 11"></label>
           <label>Course name <span class="optional">optional</span><input name="name" maxlength="70" placeholder="e.g. Intro to programming"></label>
-          <div class="entry-pair"><label>Building<input name="building" required maxlength="70" placeholder="e.g. CSE Building"></label><label>Room<input name="room" required maxlength="12" placeholder="e.g. 1202"></label></div>
-          <div class="entry-pair"><label>Floor<select name="floor"><option value="1">1st floor</option><option value="2">2nd floor</option><option value="3">3rd floor</option></select></label><label>Meets on<input name="days" maxlength="35" placeholder="e.g. Mon, Wed"></label></div>
+          <div class="entry-pair"><label>Building<input name="building" required maxlength="70" placeholder="e.g. Center Hall"></label><label>Room<input name="room" required maxlength="12" placeholder="e.g. 115"></label></div>
+          <div class="entry-pair"><label>Floor<input name="floor" type="number" required min="1" max="30" step="1" value="1"></label><label>Meets on<input name="days" maxlength="35" placeholder="e.g. Mon, Wed"></label></div>
           <div class="entry-pair"><label>Start time<input name="time" type="time"></label><label>Duration (min)<input name="duration" type="number" min="20" max="240" step="5" placeholder="50"></label></div>
-          <p class="entry-note">Saved only in this browser. Confirm the room in the official schedule.</p>
+          <p class="entry-note">Meeting day and time fill from your selected lecture. Enter its building and room after confirming them in Class Planner. Saved only in this browser.</p>
           <button class="entry-submit" type="submit">Save class <span>→</span></button>
         </form>
 
@@ -86,10 +87,10 @@
         <div class="data-note" id="dataNote"><span>ⓘ</span><p><strong>Prototype data</strong> — example courses and rooms help you explore the experience. Confirm your actual classroom in the UCSD schedule.</p></div>
       </aside>
 
-      <section class="visual-panel" aria-label="Building floor plan and campus route">
+      <section class="visual-panel" aria-label="Schematic building floor plan with links to official UC San Diego maps">
         <div class="visual-topline">
           <div class="section-label"><span class="step-number">02</span><span id="mapSectionTitle">EXPLORE THE BUILDING</span></div>
-          <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Campus view</button>
+          <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Schematic campus view</button>
         </div>
         <div class="building-head">
           <div><p class="building-overline" id="mapBuildingOverline">HDSI · BUILDING 1</p><h2 id="mapBuildingName">Halıcıoğlu Data Science Institute</h2></div>
@@ -120,7 +121,7 @@
             <circle class="start-dot" cx="54" cy="323" r="8"/><text class="start-label" x="82" y="374">YOU ARE HERE · MAIN ENTRY</text>
             <g class="you-pin" transform="translate(428 62)"><circle r="17"/><path d="M0-8v17M-8 0h16"/></g>
           </svg>
-          <div class="location-unavailable" id="locationUnavailable" hidden><span class="location-icon">⌖</span><strong>Choose a section to see its room</strong><p>Fall 2026 course listings do not have one shared room. Check the exact lecture in UCSD Class Planner, then add its verified building and room to visualize it.</p><a id="plannerCourseLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Open this course in Class Planner ↗</a><button type="button" id="addVerifiedRoom">＋ Add verified room</button></div>
+          <div class="location-unavailable" id="locationUnavailable" hidden><span class="location-icon">⌖</span><strong>Choose a lecture to find its room</strong><p>Confirm the exact building and room in UCSD Class Planner. Then add that location to preview it here.</p><a id="plannerCourseLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Open this course in Class Planner ↗</a><button type="button" id="addVerifiedRoom" disabled>Choose a lecture first</button></div>
           <div class="map-controls"><button class="zoom-btn" id="zoomIn" aria-label="Zoom in">+</button><button class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button><button class="locate-btn" id="locateButton" aria-label="Center route">⌖</button></div>
           <div class="floor-switch" role="group" aria-label="Choose floor"><span class="floor-caption">FLOOR</span><button data-floor="1">01</button><button class="active" data-floor="2">02</button><button data-floor="3">03</button></div>
         </div>
