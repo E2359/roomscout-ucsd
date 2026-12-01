@@ -66,6 +66,9 @@ function renderClass(item) {
   $('#planTitle').textContent = isCatalogListing ? (item.course + ', Fall 2026 course listing') : (item.building + ', level ' + activeFloor);
   $('#planDesc').textContent = isCatalogListing ? 'Room information varies by section and is not shown in this course listing.' : ('Simplified floor plan with room ' + item.room + ' highlighted. Example data only.');
   $('#locationUnavailable').hidden = !isCatalogListing;
+  $('#mapSectionTitle').textContent = isCatalogListing ? 'CONFIRM YOUR CLASSROOM' : 'EXPLORE THE BUILDING';
+  $('#mapScale').hidden = isCatalogListing;
+  $('#mapBottom').hidden = isCatalogListing;
   $('#plannerCourseLink').href = isCatalogListing ? item.plannerUrl : 'https://classplanner.apps.ucsd.edu/search';
   $('#mapMode').hidden = isCatalogListing;
   $('#expandMap').hidden = isCatalogListing;

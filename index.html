@@ -82,7 +82,7 @@
 
       <section class="visual-panel" aria-label="Building floor plan and campus route">
         <div class="visual-topline">
-          <div class="section-label"><span class="step-number">02</span><span>EXPLORE THE BUILDING</span></div>
+          <div class="section-label"><span class="step-number">02</span><span id="mapSectionTitle">EXPLORE THE BUILDING</span></div>
           <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Campus view</button>
         </div>
         <div class="building-head">
@@ -90,7 +90,7 @@
           <button class="expand-map" id="expandMap" aria-label="Expand map">⤢</button>
         </div>
         <div class="plan-stage" id="planStage">
-          <div class="map-caption"><span class="live-dot"></span><span id="planCaption">LEVEL 02 · ROOM 2305</span><span class="map-scale">NOT TO SCALE</span></div>
+          <div class="map-caption"><span class="live-dot"></span><span id="planCaption">LEVEL 02 · ROOM 2305</span><span class="map-scale" id="mapScale">NOT TO SCALE</span></div>
           <svg class="floorplan" viewBox="0 0 740 410" role="img" aria-labelledby="planTitle planDesc">
             <title id="planTitle">Interactive schematic floor plan</title><desc id="planDesc">A simplified floor plan. The selected classroom is highlighted in teal.</desc>
             <defs>
@@ -118,7 +118,7 @@
           <div class="map-controls"><button class="zoom-btn" id="zoomIn" aria-label="Zoom in">+</button><button class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button><button class="locate-btn" id="locateButton" aria-label="Center route">⌖</button></div>
           <div class="floor-switch" role="group" aria-label="Choose floor"><span class="floor-caption">FLOOR</span><button data-floor="1">01</button><button class="active" data-floor="2">02</button><button data-floor="3">03</button></div>
         </div>
-        <div class="map-bottom">
+        <div class="map-bottom" id="mapBottom">
           <div class="route-summary"><div class="route-symbol">↗</div><div><strong>From the main entrance</strong><span id="routeSummary">Straight down the hall · about 2 min</span></div></div>
           <button class="directions-button" id="directionsButton">Start route <span>→</span></button>
         </div>
