@@ -54,17 +54,14 @@ function sectionLabel(section) {
   return `${type} ${code || section.section_id}`;
 }
 
-function sectionParentCode(section) {
-  return String(section.section_code || '').split('-')[0];
-}
-
 function sectionsForCourse(item) {
   const records = catalogSectionData.get(sectionCourseKey(item.course)) || [];
-  const allSections = records.flatMap(record => record.sections || []);
-  if (!item.instructors?.length) return allSections;
+  const allLectures = records.flatMap(record => record.sections || [])
+    .filter(section => String(section.instruction_type_name || '').toLowerCase() === 'lecture');
+  if (!item.instructors?.length) return allLectures;
   const wanted = item.instructors.map(name => name.toLowerCase()).filter(name => !name.startsWith('+'));
-  const matched = allSections.filter(section => (section.instructors || []).some(name => wanted.includes(name.toLowerCase())));
-  return matched.length ? matched : allSections;
+  const matched = allLectures.filter(section => (section.instructors || []).some(name => wanted.includes(name.toLowerCase())));
+  return matched.length ? matched : allLectures;
 }
 
 function renderSectionPicker(item) {
@@ -75,11 +72,11 @@ function renderSectionPicker(item) {
   if (item.dataType !== 'catalog') return;
 
   if (sectionDataStatus === 'loading') {
-    $('#sectionPickerNote').textContent = 'Loading official section options…';
+    $('#sectionPickerNote').textContent = 'Loading official lecture options…';
     return;
   }
   if (sectionDataStatus === 'error') {
-    $('#sectionPickerNote').textContent = 'Section choices are temporarily unavailable. Open Class Planner to choose the official section.';
+    $('#sectionPickerNote').textContent = 'Lecture options are temporarily unavailable. Open Class Planner to choose the official lecture.';
     return;
   }
 
@@ -96,8 +93,6 @@ function renderSectionPicker(item) {
   });
   const chosen = selectedSections.get(item.id) || {};
   $('#sectionPlannerLink').href = item.plannerUrl;
-  const selectedLecture = sections.find(section => section.section_id === chosen.lecture);
-  const parentCode = selectedLecture ? sectionParentCode(selectedLecture) : null;
   for (const [type, options] of grouped) {
     const label = document.createElement('label');
     label.className = 'section-select-label';
@@ -107,12 +102,9 @@ function renderSectionPicker(item) {
     select.dataset.component = type;
     const first = document.createElement('option');
     first.value = '';
-    first.textContent = `Choose ${type}`;
+    first.textContent = 'Choose a lecture';
     select.appendChild(first);
-    const eligibleOptions = parentCode && type !== 'lecture'
-      ? options.filter(section => sectionParentCode(section) === parentCode)
-      : options;
-    eligibleOptions.forEach(section => {
+    options.forEach(section => {
       const option = document.createElement('option');
       option.value = section.section_id;
       option.textContent = `${sectionLabel(section)} · ${formatSectionMeetings(section)}`;
@@ -135,14 +127,14 @@ function updateSelectedSectionSummary(item) {
     .map(entry => `${entry.option.dataset.label} · ${entry.option.dataset.meeting}${entry.option.dataset.instructor ? ` · ${entry.option.dataset.instructor}` : ''}`);
   $('#sectionPickerNote').textContent = selected.length
     ? `Selected: ${selected.join('  /  ')}. Room details aren’t included in the public section feed; confirm the room in Class Planner.`
-    : sectionDataStatus === 'loading' ? 'Loading official section options…' : 'Choose the lecture and any required discussion or lab section.';
+    : sectionDataStatus === 'loading' ? 'Loading official lecture options…' : 'Choose a lecture section to see its meeting time.';
   const primary = selects.map(select => select.selectedOptions[0]).find(option => option?.value);
   $('#roomName').textContent = primary ? primary.dataset.label : 'SELECT A SECTION';
   $('#classTime').textContent = primary ? primary.dataset.meeting : `${item.units} units · ${item.level}`;
   $('#locationUnavailable').querySelector('strong').textContent = primary ? 'Section selected · room still needed' : 'Choose a section to see its room';
   $('#locationUnavailable').querySelector('p').textContent = primary
     ? 'Your section choice is set. Open the course in UCSD Class Planner to confirm its exact building and room, then add that verified room here.'
-    : 'Choose your lecture and any required discussion or lab above. Then confirm the classroom in UCSD Class Planner; room numbers are not included in its public section feed.';
+    : 'Choose a lecture above, then confirm its classroom in UCSD Class Planner. Room numbers are not included in the public section feed.';
   $('#mapBuildingName').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Choose a section to find its classroom';
 }
 
@@ -425,20 +417,7 @@ $('#sectionSelects').addEventListener('change', event => {
   if (select.value) chosen[select.dataset.component] = select.value;
   else delete chosen[select.dataset.component];
   selectedSections.set(activeClass.id, chosen);
-  if (select.dataset.component === 'lecture') {
-    const sections = sectionsForCourse(activeClass);
-    const selectedLecture = sections.find(section => section.section_id === select.value);
-    const parentCode = selectedLecture ? sectionParentCode(selectedLecture) : null;
-    for (const type of Object.keys(chosen)) {
-      if (type === 'lecture') continue;
-      const dependent = sections.find(section => section.section_id === chosen[type]);
-      if (!dependent || sectionParentCode(dependent) !== parentCode) delete chosen[type];
-    }
-    selectedSections.set(activeClass.id, chosen);
-    renderSectionPicker(activeClass);
-  } else {
-    updateSelectedSectionSummary(activeClass);
-  }
+  updateSelectedSectionSummary(activeClass);
 });
 $('#classEntry').addEventListener('submit', event => {
   event.preventDefault();

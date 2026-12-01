@@ -8,7 +8,7 @@ RoomScout is a browser-only UC San Diego classroom finder concept. It helps stud
 - **Project page:** [What it does and how to use it](https://e2359.github.io/roomscout-ucsd/project.html)
 - **Repository:** [E2359/roomscout-ucsd](https://github.com/E2359/roomscout-ucsd)
 
-Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). The app loads official lecture, discussion, and lab section choices with meeting times from UCSD Class Planner, so students can choose a section in the course card. The public section feed does not include classroom locations; open the [official UCSD Class Planner](https://classplanner.apps.ucsd.edu/search) to confirm a selected section's room, then add that verified room in RoomScout to visualize it. Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage.
+Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). The app shows lecture choices with meeting times, keeping section selection simple. The public section feed does not include classroom locations; open the [official UCSD Class Planner](https://classplanner.apps.ucsd.edu/search) to confirm a selected lecture's room, then add that verified room in RoomScout to visualize it. Your classes, saved places, weekly plan, and theme preference stay in this browser using local storage.
 
 ## Project notes
 
@@ -16,7 +16,7 @@ See [`project.html`](project.html) for the problem, features, examples, and data
 
 ## Data status
 
-The Fall 2026 DSC course listings in fa26-courses.js come from the official Class Planner search. Section options are loaded from its public course search API for term FA26; the options include section codes, meetings, and instructors but not room numbers. The five other built-in examples, their room assignments, amenities, and all diagrams are illustrative; they are not official UCSD classroom or architectural data. Confirm exact rooms in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Student-added class details stay in this browser. Directions and maps are schematic and should not be used as authoritative wayfinding.
+The Fall 2026 DSC course listings in fa26-courses.js come from the official Class Planner search. Lecture choices are loaded from its public course search API for term FA26; they include section codes, meetings, and instructors but not room numbers. The five other built-in examples, their room assignments, amenities, and all diagrams are illustrative; they are not official UCSD classroom or architectural data. Confirm exact rooms in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Student-added class details stay in this browser. Directions and maps are schematic and should not be used as authoritative wayfinding.
 
 ## Run locally
 
