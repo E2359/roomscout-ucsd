@@ -280,6 +280,7 @@ function renderClass(item) {
   $('#planTitle').textContent = isCatalogListing ? (item.course + ', Fall 2026 course listing') : (item.building + ', level ' + activeFloor);
   $('#planDesc').textContent = isCatalogListing ? 'Room information varies by section and is not shown in this course listing.' : ('Simplified floor plan with room ' + item.room + ' highlighted. Example data only.');
   $('#mapSectionTitle').textContent = isCatalogListing ? 'EXPLORE CAMPUS' : 'EXPLORE THE BUILDING';
+  if (isCatalogListing) $('#officialCampusMap').src = campusMapUrl();
   renderSectionPicker(item);
   $('#mapScale').hidden = isCatalogListing;
   $('#mapBottom').hidden = false;
@@ -289,7 +290,6 @@ function renderClass(item) {
   $('.floor-switch').hidden = isCatalogListing;
   $('.floorplan').style.display = isCatalogListing ? 'none' : 'block';
   $('#officialCampusMap').hidden = !isCatalogListing;
-  if (isCatalogListing) $('#officialCampusMap').src = campusMapUrl();
   $('#routeButton').hidden = isCatalogListing;
   $('#directionsButton').hidden = isCatalogListing;
   $('#saveButton').hidden = isCatalogListing;
