@@ -9,7 +9,13 @@ classes.forEach(item => { item.demo = true; });
 const catalogClasses = window.fa26DscCourses || [];
 const catalogSectionData = new Map();
 const selectedSections = new Map();
-let sectionDataStatus = 'loading';
+const bundledLectureCourses = window.fa26LectureCatalog?.courses || [];
+let sectionDataStatus = bundledLectureCourses.length ? 'ready' : 'error';
+bundledLectureCourses.forEach(record => {
+  const key = `${record.subject_code} ${record.course_code}`;
+  if (!catalogSectionData.has(key)) catalogSectionData.set(key, []);
+  catalogSectionData.get(key).push(record);
+});
 let activeClass = catalogClasses[0] || classes[0];
 let activeFloor = activeClass.floor;
 let isCampusView = false;
@@ -50,7 +56,8 @@ function formatSectionMeetings(section) {
 
 function sectionLabel(section) {
   const type = String(section.instruction_type_name || 'section').replace(/\b\w/g, char => char.toUpperCase());
-  const code = String(section.section_code || '').replace(/-(LE|DI|LA|SE|IN)$/i, '');
+  const rawCode = String(section.section_code || '').replace(/-(LE|DI|LA|SE|IN)$/i, '');
+  const code = type.toLowerCase() === 'lecture' ? rawCode.split('-')[0] : rawCode;
   return `${type} ${code || section.section_id}`;
 }
 
@@ -82,7 +89,7 @@ function renderSectionPicker(item) {
 
   const sections = sectionsForCourse(item);
   if (!sections.length) {
-    $('#sectionPickerNote').textContent = 'No scheduled section details are published for this listing yet. Check Class Planner for updates.';
+    $('#sectionPickerNote').textContent = 'No lecture options are listed for this course. Check Class Planner for its available sections.';
     return;
   }
   const grouped = new Map();
@@ -136,30 +143,6 @@ function updateSelectedSectionSummary(item) {
     ? 'Your section choice is set. Open the course in UCSD Class Planner to confirm its exact building and room, then add that verified room here.'
     : 'Choose a lecture above, then confirm its classroom in UCSD Class Planner. Room numbers are not included in the public section feed.';
   $('#mapBuildingName').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Choose a section to find its classroom';
-}
-
-async function loadOfficialSectionOptions() {
-  if (!catalogClasses.length) return;
-  try {
-    const courseKeys = [...new Set(catalogClasses.map(item => sectionCourseKey(item.course)))];
-    const response = await fetch('https://classplanner.apps.ucsd.edu/api/v1/public/catalog/courses/search', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ term_code: 'FA26', course_key: courseKeys, offset: 0, limit: 48 })
-    });
-    if (!response.ok) throw new Error(`Section catalog returned ${response.status}`);
-    const payload = await response.json();
-    (payload.courses || []).forEach(record => {
-      const key = `${record.subject_code} ${record.course_code}`;
-      if (!catalogSectionData.has(key)) catalogSectionData.set(key, []);
-      catalogSectionData.get(key).push(record);
-    });
-    sectionDataStatus = 'ready';
-  } catch (error) {
-    console.warn('Could not load official section options:', error);
-    sectionDataStatus = 'error';
-  }
-  if (activeClass.dataType === 'catalog') renderSectionPicker(activeClass);
 }
 
 function renderResults(query) {
@@ -518,4 +501,4 @@ if (shared.has('course') && shared.has('building') && shared.has('room')) {
 renderSaved();
 renderSchedule();
 renderClass(activeClass);
-loadOfficialSectionOptions();
+if (activeClass.dataType === 'catalog') renderSectionPicker(activeClass);
