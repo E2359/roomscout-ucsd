@@ -1,6 +1,9 @@
 // Building points from UCSD Campus Map Vector, Building Points Public (layer 26).
 // https://admin-enterprise-gis.ucsd.edu/server/rest/services/BaseData/Campus_Map_Vector/MapServer/26
 const roomScoutBuildings = {
+  CSB: ['Cognitive Science Building', 32.88047849, -117.23959748, '3047 Exploration Drive'],
+  CAT: ['Catalyst', 32.88071341, -117.24162136, '9685 Scholars Drive North'],
+  LEDDN: ['Ledden Auditorium', 32.87850947, -117.24166652, 'Humanities and Social Sciences'],
   CENTR: ['Center Hall', 32.87800386, -117.23718214, '9448 Gilman Drive'],
   COA: ['Coalition', 32.8820958, -117.23993366, '3015 Voigt Drive'],
   DIB: ['Design and Innovation Building', 32.87938291, -117.23229289, '9510 Innovation Lane'],
@@ -90,6 +93,7 @@ window.RoomMap = (() => {
     tiles.hidden = !target;
     viewport.classList.toggle('has-building', Boolean(target));
     if (!target) {
+      viewport.setAttribute('aria-label', 'Campus map: no building selected.');
       empty.textContent = locations.length ? 'Map coordinates are unavailable for this building. Use the official map link below.' : 'Choose a lecture with an assigned campus building to see its location.';
       center = null; tileKey = ''; tiles.replaceChildren(); return;
     }

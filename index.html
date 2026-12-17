@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -28,12 +28,13 @@
     <section class="workspace" aria-label="Classroom finder">
       <aside class="search-panel">
         <div class="section-label"><span class="step-number">01</span><span>COURSE SEARCH</span></div>
+        <label class="term-picker" for="termSelect"><span>Quarter</span><select id="termSelect"><option value="WI27">Winter 2027</option><option value="FA26">Fall 2026</option></select></label>
         <label class="search-wrap" for="courseSearch">
           <span class="search-icon" aria-hidden="true"></span>
           <input id="courseSearch" type="search" autocomplete="off" placeholder="Search course code or title" aria-describedby="searchHint" />
           <kbd>↵</kbd>
         </label>
-        <p class="search-hint" id="searchHint">Fall 2026 · 41 DSC listings · snapshot from Nov 30</p>
+        <p class="search-hint" id="searchHint">Winter 2027 DSC listings</p>
         <div class="suggestion-row" aria-label="Popular searches">
           <button class="suggestion" data-query="DSC 010">DSC 010</button>
           <button class="suggestion" data-query="DSC 102">DSC 102</button>
@@ -66,7 +67,7 @@
           </div>
           <div class="meta-line"><span class="mini-icon">◷</span><span id="classTime">Mon & Wed · 2:00 PM</span><span class="meta-dot">·</span><span id="classDuration">50 min</span></div>
           <div class="section-picker" id="sectionPicker" hidden>
-            <div class="section-picker-head"><strong>Choose a lecture</strong><span>FALL 2026</span></div>
+            <div class="section-picker-head"><strong>Choose a lecture</strong><span id="termBadge">WINTER 2027</span></div>
             <div class="section-selects" id="sectionSelects"></div><div id="lectureChoices" class="lecture-choices" aria-label="Lecture options"></div>
             <p class="section-picker-note" id="sectionPickerNote" aria-live="polite">Select a lecture section to view its meeting time.</p>
             <a id="sectionPlannerLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Look up this lecture in Class Planner ↗</a>
@@ -168,7 +169,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="fa26-courses.js?v=2"></script>
   <script src="fa26-lectures.js?v=2"></script>
-  <script src="campus-map.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="wi27-data.js?v=1"></script>
+  <script src="campus-map.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

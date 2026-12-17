@@ -1,3 +1,13 @@
+const requestedTerm = new URLSearchParams(location.search).get('term');
+const activeTerm = requestedTerm === 'FA26' ? 'FA26' : 'WI27';
+const winterSnapshot = window.wi27LectureCatalog?.retrieved;
+const winterSnapshotLabel = winterSnapshot
+  ? new Date(winterSnapshot + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+  : 'date unavailable';
+const termInfo = activeTerm === 'FA26'
+  ? { label: 'Fall 2026', snapshot: 'Nov 30, 2026', start: [2026, 8, 24], end: [2026, 11, 4], holidays: ['20261111','20261126','20261127'] }
+  : { label: 'Winter 2027', snapshot: winterSnapshotLabel, start: [2027, 0, 4], end: [2027, 2, 12], holidays: ['20270118','20270215'] };
+const storageKey = name => activeTerm === 'FA26' ? 'roomscout-' + name : 'roomscout-wi27-' + name;
 const classes = [
   { id: 'dsc190', course: 'DSC 190', name: 'Tools of the Trade', room: '2305', buildingCode: 'HDSI · BUILDING 1', building: 'Halıcıoğlu Data Science Institute', floor: 2, time: 'Mon & Wed · 2:00 PM', duration: '50 min', roomType: 'CLASSROOM', route: 'Straight down the hall · about 2 min', amenities: 'Water refill · quiet study · restroom' },
   { id: 'cse11', course: 'CSE 11', name: 'Accelerated Intro to Programming', room: '3301', buildingCode: 'CSE · BUILDING 4', building: 'Computer Science & Engineering', floor: 3, time: 'Tue & Thu · 9:30 AM', duration: '50 min', roomType: 'LECTURE HALL', route: 'Take the elevator to level 3 · about 3 min', amenities: 'Restroom · water refill · elevator' },
@@ -6,13 +16,14 @@ const classes = [
   { id: 'cogs18', course: 'COGS 18', name: 'Introduction to MATLAB', room: '1304', buildingCode: 'HDSI · BUILDING 1', building: 'Halıcıoğlu Data Science Institute', floor: 1, time: 'Wed · 4:00 PM', duration: '50 min', roomType: 'COMPUTER LAB', route: 'Room is just off the lobby · about 1 min', amenities: 'Water refill · quiet study · restroom' },
 ];
 classes.forEach(item => { item.demo = true; });
-const catalogClasses = window.fa26DscCourses || [];
+const catalogClasses = (activeTerm === 'FA26' ? window.fa26DscCourses : window.wi27DscCourses) || [];
 const catalogSectionData = new Map();
-const selectedSections = new Map(JSON.parse(localStorage.getItem('roomscout-sections') || '[]'));
-const bundledLectureCourses = window.fa26LectureCatalog?.courses || [];
+const selectedSections = new Map(JSON.parse(localStorage.getItem(storageKey('sections')) || '[]'));
+const bundledLectureCourses = (activeTerm === 'FA26' ? window.fa26LectureCatalog : window.wi27LectureCatalog)?.courses || [];
 const officialCampusMapBase = 'https://experience.arcgis.com/experience/c97d6e2efd7947d38738d5184b2debc7/';
 const campusBuildingsDataSource = 'dataSource_5-19c96a4e091-layer-70';
 const campusBuildingNames = {
+  CSB: 'Cognitive Science Building', CAT: 'Catalyst', LEDDN: 'Ledden Auditorium',
   CENTR: 'Center Hall', COA: 'Coalition Building', DIB: 'Design and Innovation Building',
   FAH: 'Franklin Antonio Hall', HDSI: 'Halıcıoğlu Data Science Institute', HSS: 'Humanities and Social Sciences Building',
   MANDE: 'Mandeville Center', MOS: 'Mosaic Building', PCYNH: 'Pepper Canyon Hall', PODEM: 'Podemos', WLH: 'Warren Lecture Hall'
@@ -23,15 +34,15 @@ bundledLectureCourses.forEach(record => {
   if (!catalogSectionData.has(key)) catalogSectionData.set(key, []);
   catalogSectionData.get(key).push(record);
 });
-let activeClass = catalogClasses[0] || classes[0];
+let activeClass = catalogClasses.find(item => item.course === 'DSC 010') || catalogClasses[0] || classes[0];
 let activeFloor = activeClass.floor;
 let isCampusView = false;
 let zoomLevel = 1;
 let toastTimer;
-let savedIds = JSON.parse(localStorage.getItem('roomscout-saved') || '[]');
-let customClasses = JSON.parse(localStorage.getItem('roomscout-classes') || '[]');
-let scheduleIds = JSON.parse(localStorage.getItem('roomscout-schedule') || '[]');
-const scheduleSections = new Map(JSON.parse(localStorage.getItem('roomscout-schedule-sections') || '[]'));
+let savedIds = JSON.parse(localStorage.getItem(storageKey('saved')) || '[]');
+let customClasses = JSON.parse(localStorage.getItem(storageKey('classes')) || '[]');
+let scheduleIds = JSON.parse(localStorage.getItem(storageKey('schedule')) || '[]');
+const scheduleSections = new Map(JSON.parse(localStorage.getItem(storageKey('schedule-sections')) || '[]'));
 function scheduledSection(id) { return scheduleSections.get(id) || selectedSections.get(id)?.lecture; }
 let routeMode = 'standard';
 
@@ -70,15 +81,18 @@ function meetingLocations(section) {
 function sectionLocationStatus(section) {
   const meetings = (section.meetings || []).filter(meeting => meeting.meeting_kind === 'class');
   if (meetings.some(meeting => meeting.is_remote)) return 'Remote lecture · no campus building to show.';
-  if (meetings.some(meeting => meeting.is_tba) || !meetingLocations(section).length) return 'Class Planner has not assigned a room to this section yet.';
+  if (meetings.some(meeting => meeting.is_tba) || !meetingLocations(section).length) return 'No room is available in this snapshot. Confirm in Class Planner.';
   return '';
 }
 
 function campusMapUrl(locations = []) {
   const selections = locations.map(location => {
     const safe = value => String(value).replace(/'/g, "''");
-    const where = location.building
-      ? `FacilityLongName='${safe(location.building)}'`
+    const gisNames = { HDSI: 'Halicioglu Data Science Institute', COA: 'Coalition',
+      PCYNH: 'Pepper Canyon Hall', MOS: 'Mosaic', LEDDN: 'Humanities and Social Sciences' };
+    const buildingName = gisNames[location.code] || roomScoutBuildings[location.code]?.[0] || location.building;
+    const where = buildingName
+      ? `FacilityLongName='${safe(buildingName)}'`
       : `BuildingAliases LIKE '%${safe(location.code)}%'`;
     return `where:${campusBuildingsDataSource}:${encodeURIComponent(where)}`;
   });
@@ -136,8 +150,9 @@ function sectionLabel(section) {
 function sectionsForCourse(item) {
   const records = catalogSectionData.get(sectionCourseKey(item.course)) || [];
   const allLectures = records.flatMap(record => record.sections || [])
-    .filter(section => String(section.instruction_type_name || '').toLowerCase() === 'lecture');
-  if (!item.instructors?.length) return allLectures;
+    .filter(section => String(section.instruction_type_name || '').toLowerCase() === 'lecture')
+    .filter(section => !item.sectionIds || item.sectionIds.includes(section.section_id));
+  if (item.sectionIds || !item.instructors?.length) return allLectures;
   const wanted = item.instructors.map(name => name.toLowerCase()).filter(name => !name.startsWith('+'));
   const matched = allLectures.filter(section => (section.instructors || []).some(name => wanted.includes(name.toLowerCase())));
   return matched.length ? matched : (item.topic ? [] : allLectures);
@@ -179,7 +194,7 @@ function renderSectionPicker(item) {
   if (sections.length === 1 && !chosen.lecture) {
     chosen = { ...chosen, lecture: sections[0].section_id };
     selectedSections.set(item.id, chosen);
-    localStorage.setItem('roomscout-sections', JSON.stringify([...selectedSections]));
+    localStorage.setItem(storageKey('sections'), JSON.stringify([...selectedSections]));
   }
   const choices = $('#lectureChoices');
   choices.replaceChildren();
@@ -206,6 +221,11 @@ function renderSectionPicker(item) {
       option.dataset.locationStatus = sectionLocationStatus(section);
       select.appendChild(option);
     });
+    if (chosen[type] && !options.some(option => option.section_id === chosen[type])) {
+      delete chosen[type];
+      selectedSections.set(item.id, chosen);
+      localStorage.setItem(storageKey('sections'), JSON.stringify([...selectedSections]));
+    }
     select.value = chosen[type] || options[0].section_id;
     label.appendChild(select);
     selects.appendChild(label);
@@ -273,6 +293,7 @@ function updateSelectedSectionSummary(item) {
   $('#classTime').textContent = primary ? primary.dataset.meeting : `${item.units} units · ${item.level}`;
   $('#classDuration').textContent = primary ? primary.dataset.duration : `${lectureCount} lecture option${lectureCount === 1 ? '' : 's'}`;
   $('#mapBuildingName').textContent = locations.length ? [...new Set(locations.map(location => `${campusBuildingNames[location.code] || location.building || location.code} (${location.code})`))].join(' · ') : (locationStatus || 'Choose a lecture to show its building');
+  $('#planCaption').textContent = locations.length ? 'CAMPUS BUILDING LOCATION' : 'BUILDING UNAVAILABLE';
   $('#mapSummaryTitle').textContent = primary ? `${item.course} · ${primary.dataset.label}` : 'Select your lecture';
   $('#routeSummary').textContent = locations.length
     ? locations.map(location => [campusBuildingNames[location.code] || location.building || location.code, location.room && `Room ${location.room}`].filter(Boolean).join(' · ')).join(' / ')
@@ -298,7 +319,7 @@ function renderResults(query) {
   resultList.innerHTML = matches.length ? matches.map((item, index) => {
     const lectureCount = item.dataType === 'catalog' ? sectionsForCourse(item).length : 0;
     const subtitle = item.dataType === 'catalog' ? item.level + ' · ' + (lectureCount ? lectureCount + ' lecture option' + (lectureCount === 1 ? '' : 's') : 'no lecture listed') + ' · ' + item.instructors.slice(0, 2).join(', ') : (item.demo ? 'Illustrative example · ' : 'Your saved class · ') + item.building;
-    const suffix = item.dataType === 'catalog' ? 'FA26' : (item.demo ? 'DEMO' : item.room);
+    const suffix = item.dataType === 'catalog' ? activeTerm : (item.demo ? 'DEMO' : item.room);
     return '<button class="result-option" role="option" aria-selected="' + (index === 0) + '" data-id="' + esc(item.id) + '"><span><span class="option-title">' + esc(item.course) + ' <span style="font-weight:400">· ' + esc(item.name) + (item.topic ? ' · ' + esc(item.topic) : '') + '</span></span><span class="option-sub">' + esc(subtitle) + '</span></span><span class="option-room">' + esc(suffix) + '</span></button>';
   }).join('') : '<div class="no-results">No matches yet. Add your class details or check the official UCSD schedule.</div>';
   resultList.classList.add('show');
@@ -316,7 +337,7 @@ function renderClass(item) {
   $('#classTime').textContent = isCatalogListing ? (item.units + ' units · ' + item.level) : (item.time || 'Meeting time not added');
   const lectureCount = isCatalogListing ? sectionsForCourse(item).length : 0;
   $('#classDuration').textContent = isCatalogListing ? (lectureCount + ' lecture option' + (lectureCount === 1 ? '' : 's')) : (item.duration || '');
-  $('#floorLabel').textContent = isCatalogListing ? 'FALL 2026 LISTING' : ordinal(activeFloor) + ' FLOOR';
+  $('#floorLabel').textContent = isCatalogListing ? termInfo.label.toUpperCase() + ' LISTING' : ordinal(activeFloor) + ' FLOOR';
   $('#mapBuildingOverline').textContent = isCatalogListing ? 'UCSD · CAMPUS MAP' : (item.buildingCode || 'YOUR SAVED LOCATION');
   $('#mapBuildingName').textContent = isCatalogListing ? 'Explore the UC San Diego campus' : item.building;
   $('#planCaption').textContent = isCatalogListing ? 'SEARCH UCSD BUILDINGS' : ('LEVEL 0' + activeFloor + ' · ROOM ' + item.room);
@@ -326,7 +347,7 @@ function renderClass(item) {
   $('#mapSummaryTitle').textContent = isCatalogListing ? 'Campus map is ready' : 'From the main entrance';
   $('#amenityText').textContent = item.amenities || 'Amenities not verified for this location';
   $('#accessText').textContent = 'Check building signage for the step-free entrance and elevator';
-  $('#planTitle').textContent = isCatalogListing ? (item.course + ', Fall 2026 course listing') : (item.building + ', level ' + activeFloor);
+  $('#planTitle').textContent = isCatalogListing ? (item.course + ', ' + termInfo.label + ' course listing') : (item.building + ', level ' + activeFloor);
   $('#planDesc').textContent = isCatalogListing ? 'Room information varies by section and is not shown in this course listing.' : ('Simplified floor plan with room ' + item.room + ' highlighted. Example data only.');
   $('#mapSectionTitle').textContent = isCatalogListing ? 'EXPLORE CAMPUS' : 'EXPLORE THE BUILDING';
   if (isCatalogListing) {
@@ -357,7 +378,9 @@ function renderClass(item) {
   }
   if (isCatalogListing) {
     $('#scheduleAdd').hidden = false;
-    $('#dataNote').querySelector('p').innerHTML = 'Room assignments were checked in <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a> on Nov 30, 2026. Choose your lecture to see its building on the map. Remote and TBA sections have no building to highlight; check Class Planner for schedule changes.';
+    $('#dataNote').querySelector('p').innerHTML = 'Catalog snapshot · ' + esc(termInfo.snapshot) + '. ' +
+      (activeTerm === 'WI27' ? 'Room data matched to <a href="https://tssplusplus.vercel.app/" target="_blank" rel="noreferrer">TSS++</a> by section and meeting time. ' : '') +
+      'Confirm assignments in <a href="' + esc(item.plannerUrl) + '" target="_blank" rel="noreferrer">UCSD Class Planner</a>.';
     // Preserve the focused map link set by the lecture preview.
   } else if (item.demo) {
     $('#scheduleAdd').hidden = false;
@@ -415,7 +438,7 @@ function updateFloorVisual() {
     $('#officialCampusMap').hidden = true;
     $('#campusViewport').hidden = false;
     $('.floorplan').style.display = 'none';
-    $('#planCaption').textContent = 'CAMPUS BUILDING LOCATION';
+    if (!$('#planCaption').textContent) $('#planCaption').textContent = 'CAMPUS BUILDING LOCATION';
     return;
   }
   $('#officialCampusMap').hidden = true;
@@ -442,7 +465,7 @@ function updateSavedButton() {
 
 function renderSaved() {
   const saved = allClasses().filter(item => savedIds.includes(item.id));
-  $('#savedList').innerHTML = saved.length ? saved.map(item => `<button class="saved-item" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}</strong><span>${esc(item.dataType === 'catalog' ? 'FA26 · ' + item.name : item.building)}</span></span><span>${esc(item.dataType === 'catalog' ? 'FA26' : item.room)} ↗</span></button>`).join('') : '<div class="empty-saved">Save a class with ☆ and it will be easy to find here.</div>';
+  $('#savedList').innerHTML = saved.length ? saved.map(item => `<button class="saved-item" data-id="${esc(item.id)}"><span><strong>${esc(item.course)}</strong><span>${esc(item.dataType === 'catalog' ? activeTerm + ' · ' + item.name : item.building)}</span></span><span>${esc(item.dataType === 'catalog' ? activeTerm : item.room)} ↗</span></button>`).join('') : '<div class="empty-saved">Save a class with ☆ and it will be easy to find here.</div>';
   $('#savedCount').textContent = String(saved.length);
 }
 
@@ -560,7 +583,7 @@ function classShareUrl() {
   if (activeClass.dataType === 'catalog') {
     const lecture = selectedSections.get(activeClass.id)?.lecture;
     if (!lecture) return `${location.origin}${location.pathname}`;
-    const params = new URLSearchParams({ term: 'FA26', course: activeClass.course, listing: activeClass.id, section: lecture });
+    const params = new URLSearchParams({ term: activeTerm, course: activeClass.course, listing: activeClass.id, section: lecture });
     return `${location.origin}${location.pathname}?${params.toString()}`;
   }
   const params = new URLSearchParams({ course: activeClass.course, building: activeClass.building, room: activeClass.room, floor: String(activeClass.floor) });
@@ -606,7 +629,7 @@ document.addEventListener('click', event => {
 $('#saveButton').addEventListener('click', () => {
   if (savedIds.includes(activeClass.id)) savedIds = savedIds.filter(id => id !== activeClass.id);
   else savedIds.push(activeClass.id);
-  localStorage.setItem('roomscout-saved', JSON.stringify(savedIds));
+  localStorage.setItem(storageKey('saved'), JSON.stringify(savedIds));
   updateSavedButton();
   renderSaved();
   announce(savedIds.includes(activeClass.id) ? `${activeClass.course} saved to My places` : `${activeClass.course} removed from My places`);
@@ -635,8 +658,8 @@ $('#scheduleAdd').addEventListener('click', () => {
   if (updating) scheduleSections.set(id, currentSection);
   else if (scheduleIds.includes(id)) { scheduleIds = scheduleIds.filter(value => value !== id); scheduleSections.delete(id); }
   else { scheduleIds.push(id); if (currentSection) scheduleSections.set(id, currentSection); }
-  localStorage.setItem('roomscout-schedule', JSON.stringify(scheduleIds));
-  localStorage.setItem('roomscout-schedule-sections', JSON.stringify([...scheduleSections]));
+  localStorage.setItem(storageKey('schedule'), JSON.stringify(scheduleIds));
+  localStorage.setItem(storageKey('schedule-sections'), JSON.stringify([...scheduleSections]));
   updateScheduleButton(); renderSchedule();
   announce(scheduleIds.includes(activeClass.id) ? 'Added to My day' : 'Removed from My day');
 });
@@ -646,7 +669,7 @@ $('#scheduleList').addEventListener('click', event => {
     const section = scheduledSection(item.id);
     if (section && item.dataType === 'catalog') {
       selectedSections.set(item.id, { lecture: section });
-      localStorage.setItem('roomscout-sections', JSON.stringify([...selectedSections]));
+      localStorage.setItem(storageKey('sections'), JSON.stringify([...selectedSections]));
     }
     renderClass(item);
   } $('#schedulePanel').hidden = true; }
@@ -685,7 +708,7 @@ $('#sectionSelects').addEventListener('change', event => {
   if (select.value) chosen[select.dataset.component] = select.value;
   else delete chosen[select.dataset.component];
   selectedSections.set(activeClass.id, chosen);
-  localStorage.setItem('roomscout-sections', JSON.stringify([...selectedSections]));
+  localStorage.setItem(storageKey('sections'), JSON.stringify([...selectedSections]));
   updateSelectedSectionSummary(activeClass);
 });
 $('#classEntry').addEventListener('submit', event => {
@@ -700,7 +723,7 @@ $('#classEntry').addEventListener('submit', event => {
   const durationMinutes = Number(data.get('duration')) || 50;
   const section = String(data.get('section')).trim();
   const item = { id: `custom-${Date.now()}`, course, name: String(data.get('name')).trim() || course, section, building, buildingCode: 'YOUR SAVED LOCATION', room, floor, days, time, duration: `${durationMinutes} min`, durationMinutes, roomType: 'CLASSROOM', route: `Follow building signs to floor ${floor} · schematic route`, amenities: '' };
-  customClasses.push(item); localStorage.setItem('roomscout-classes', JSON.stringify(customClasses));
+  customClasses.push(item); localStorage.setItem(storageKey('classes'), JSON.stringify(customClasses));
   event.currentTarget.reset(); $('#classEntry').hidden = true; renderClass(item); announce(`${course} saved on this device`);
 });
 $('#shareButton').addEventListener('click', async () => {
@@ -709,10 +732,10 @@ $('#shareButton').addEventListener('click', async () => {
   catch { window.prompt('Copy this class link', url); }
 });
 function exportCalendar() {
-  const firstDay = new Date(Date.UTC(2026, 8, 24));
-  const lastDay = new Date(Date.UTC(2026, 11, 4));
+  const firstDay = new Date(Date.UTC(...termInfo.start));
+  const lastDay = new Date(Date.UTC(...termInfo.end));
   const weekdays = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
-  const holidays = new Set(['20261111', '20261126', '20261127']);
+  const holidays = new Set(termInfo.holidays);
   const escapeIcs = value => String(value || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const dateKey = date => `${date.getUTCFullYear()}${String(date.getUTCMonth()+1).padStart(2,'0')}${String(date.getUTCDate()).padStart(2,'0')}`;
   const icsTime = value => { const mins = sectionMeetingMinutes(value); return mins === null ? '' : `${String(Math.floor(mins/60)).padStart(2,'0')}${String(mins%60).padStart(2,'0')}00`; };
@@ -740,14 +763,14 @@ function exportCalendar() {
         const ymd = dateKey(date); if (holidays.has(ymd)) continue;
         const place = [meeting.location?.building || campusBuildingNames[meeting.location?.code], meeting.location?.room && `Room ${meeting.location.room}`].filter(Boolean).join(' ');
         const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
-        events.push(['BEGIN:VEVENT',`UID:roomscout-${encodeURIComponent(item.id)}-${ymd}-${startTime}@roomscout`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/Los_Angeles:${ymd}T${startTime}`,`DTEND;TZID=America/Los_Angeles:${ymd}T${endTime}`,`SUMMARY:${escapeIcs(`${item.course}${item.section ? ` · ${item.section}` : ''}`)}`,`LOCATION:${escapeIcs(place)}`,`DESCRIPTION:${escapeIcs(`${item.name || item.course} · Fall 2026. Confirm the current room in UCSD Class Planner.`)}`,'END:VEVENT'].join('\r\n'));
+        events.push(['BEGIN:VEVENT',`UID:roomscout-${encodeURIComponent(item.id)}-${ymd}-${startTime}@roomscout`,`DTSTAMP:${stamp}`,`DTSTART;TZID=America/Los_Angeles:${ymd}T${startTime}`,`DTEND;TZID=America/Los_Angeles:${ymd}T${endTime}`,`SUMMARY:${escapeIcs(`${item.course}${item.section ? ` · ${item.section}` : ''}`)}`,`LOCATION:${escapeIcs(place)}`,`DESCRIPTION:${escapeIcs(`${item.name || item.course} · ${termInfo.label}. Confirm the current room in UCSD Class Planner.`)}`,'END:VEVENT'].join('\r\n'));
       }
     }
   });
   if (!events.length) { announce('Add a class with a meeting time before exporting'); return; }
-  const calendar = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RoomScout//My Day//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:RoomScout My Day - Fall 2026',...events,'END:VCALENDAR'].join('\r\n');
+  const calendar = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RoomScout//My Day//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',`X-WR-CALNAME:RoomScout My Day - ${termInfo.label}`,...events,'END:VCALENDAR'].join('\r\n');
   const url = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'roomscout-my-day-fa26.ics'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const link = document.createElement('a'); link.href = url; link.download = `roomscout-my-day-${activeTerm.toLowerCase()}.ics`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   announce(`Calendar exported · ${events.length} class meetings`);
 }
 $('#calendarExport').addEventListener('click', exportCalendar);
@@ -824,7 +847,7 @@ $('#locateButton').addEventListener('click', () => announce('Route centered on t
 
 if (localStorage.getItem('roomscout-theme') === 'dark') { document.body.classList.add('dark-theme'); $('#themeToggle').setAttribute('aria-pressed', 'true'); $('#themeToggle').setAttribute('aria-label', 'Switch to light theme'); }
 const shared = new URLSearchParams(location.search);
-if (shared.get('term') === 'FA26' && shared.has('section') && shared.has('course')) {
+if (shared.get('term') === activeTerm && shared.has('section') && shared.has('course')) {
   const item = catalogClasses.find(value =>
     value.course.toLowerCase() === shared.get('course').toLowerCase() &&
     (!shared.has('listing') || value.id === shared.get('listing')) &&
@@ -834,7 +857,7 @@ if (shared.get('term') === 'FA26' && shared.has('section') && shared.has('course
     if (lecture) {
       const type = lecture.instruction_type_name || 'lecture';
       selectedSections.set(item.id, { ...(selectedSections.get(item.id) || {}), [type]: lecture.section_id, lecture: lecture.section_id });
-      localStorage.setItem('roomscout-sections', JSON.stringify([...selectedSections]));
+      localStorage.setItem(storageKey('sections'), JSON.stringify([...selectedSections]));
       activeClass = item;
     }
   }
@@ -847,3 +870,9 @@ renderSaved();
 renderSchedule();
 renderClass(activeClass);
 if (activeClass.dataType === 'catalog') renderSectionPicker(activeClass);
+$('#termSelect').value = activeTerm;
+$('#termBadge').textContent = termInfo.label.toUpperCase();
+$('#searchHint').textContent = `${termInfo.label} · ${catalogClasses.length} DSC listings · snapshot from ${termInfo.snapshot}`;
+$('#termSelect').addEventListener('change', event => {
+  location.href = location.pathname + '?term=' + encodeURIComponent(event.target.value);
+});
