@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=fa26-walk-20261130" />
+  <link rel="stylesheet" href="styles.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -20,20 +20,20 @@
 
   <main id="top">
     <section class="intro">
-      <div class="eyebrow"><span class="eyebrow-line"></span> LESS LOST, MORE ON TIME</div>
-      <h1>Your next class,<br><span>right this way.</span></h1>
-      <p class="intro-copy">Search Fall 2026 DSC lectures and explore UCSD’s campus map right away.</p>
+      <div class="eyebrow"><span class="eyebrow-line"></span> UC SAN DIEGO · CLASSROOM FINDER</div>
+      <h1>Find your classroom<span>.</span></h1>
+      <p class="intro-copy">Search a DSC course, choose your lecture, and find the building on campus.</p>
     </section>
 
     <section class="workspace" aria-label="Classroom finder">
       <aside class="search-panel">
-        <div class="section-label"><span class="step-number">01</span><span>FIND YOUR CLASS</span></div>
+        <div class="section-label"><span class="step-number">01</span><span>COURSE SEARCH</span></div>
         <label class="search-wrap" for="courseSearch">
           <span class="search-icon" aria-hidden="true"></span>
-          <input id="courseSearch" type="search" autocomplete="off" placeholder="Try “DSC 190” or “Warren”" aria-describedby="searchHint" />
+          <input id="courseSearch" type="search" autocomplete="off" placeholder="Search course code or title" aria-describedby="searchHint" />
           <kbd>↵</kbd>
         </label>
-        <p class="search-hint" id="searchHint">Fall 2026 · search 41 official DSC listings, or enter a room.</p>
+        <p class="search-hint" id="searchHint">Fall 2026 · 41 DSC listings · snapshot from Nov 30</p>
         <div class="suggestion-row" aria-label="Popular searches">
           <button class="suggestion" data-query="DSC 010">DSC 010</button>
           <button class="suggestion" data-query="DSC 102">DSC 102</button>
@@ -67,10 +67,10 @@
           <div class="meta-line"><span class="mini-icon">◷</span><span id="classTime">Mon & Wed · 2:00 PM</span><span class="meta-dot">·</span><span id="classDuration">50 min</span></div>
           <div class="section-picker" id="sectionPicker" hidden>
             <div class="section-picker-head"><strong>Choose a lecture</strong><span>FALL 2026</span></div>
-            <div class="section-selects" id="sectionSelects"></div>
+            <div class="section-selects" id="sectionSelects"></div><div id="lectureChoices" class="lecture-choices" aria-label="Lecture options"></div>
             <p class="section-picker-note" id="sectionPickerNote" aria-live="polite">Select a lecture section to view its meeting time.</p>
             <a id="sectionPlannerLink" href="https://classplanner.apps.ucsd.edu/search" target="_blank" rel="noreferrer">Look up this lecture in Class Planner ↗</a>
-            <button class="add-lecture-room" id="addVerifiedRoom" type="button" disabled>Add this lecture’s room to RoomScout</button>
+            <button class="add-lecture-room" id="addVerifiedRoom" type="button" disabled hidden>Add this lecture’s room to RoomScout</button>
           </div>
           <div class="card-footer"><span class="tag"><span class="tag-dot"></span><span id="floorLabel">2ND FLOOR</span></span><button class="route-link" id="routeButton" aria-expanded="false">How to get there <span>↗</span></button></div>
           <button class="schedule-add" id="scheduleAdd" aria-pressed="false">＋ Add to My day</button>
@@ -91,7 +91,7 @@
 
       <section class="visual-panel" aria-label="UC San Diego campus map and schematic floor plan">
         <div class="visual-topline">
-          <div class="section-label"><span class="step-number">02</span><span id="mapSectionTitle">EXPLORE THE BUILDING</span></div>
+          <div class="section-label"><span class="step-number">02</span><span id="mapSectionTitle">CAMPUS MAP</span></div>
           <button class="map-mode" id="mapMode"><span class="globe-icon">◎</span> Schematic campus view</button>
         </div>
         <div class="building-head">
@@ -100,7 +100,17 @@
         </div>
         <div class="plan-stage" id="planStage">
           <div class="map-caption"><span class="live-dot"></span><span id="planCaption">LEVEL 02 · ROOM 2305</span><span class="map-scale" id="mapScale">NOT TO SCALE</span></div>
-          <iframe class="official-campus-map" id="officialCampusMap" src="https://campusmap.ucsd.edu/" title="Official UC San Diego interactive campus map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+          <div id="campusViewport" class="campus-viewport" tabindex="0" aria-label="Campus map" hidden>
+            <div id="campusTiles" class="campus-tiles" aria-hidden="true"></div>
+            <div id="campusMarker" class="campus-marker" hidden><span class="marker-pin"></span><span class="marker-name"></span></div>
+            <div id="tileNotice" class="tile-notice" hidden>Map tiles unavailable. Use the UCSD campus map link below.</div>
+            <div id="campusEmpty" class="campus-empty">Choose a lecture to see its building.</div>
+            <div id="campusControls" class="campus-controls" hidden>
+              <button id="campusZoomIn" aria-label="Zoom in">+</button><button id="campusZoomOut" aria-label="Zoom out">−</button><button id="campusRecenter" aria-label="Recenter building">⌖</button>
+            </div>
+            <a class="map-credit" href="https://www.esri.com/en-us/arcgis/products/arcgis-streetmap-premium/overview" target="_blank" rel="noreferrer">Esri · map contributors</a>
+          </div>
+          <iframe class="official-campus-map" id="officialCampusMap" title="Official UC San Diego interactive campus map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
           <svg class="floorplan" viewBox="0 0 740 410" role="img" aria-labelledby="planTitle planDesc">
             <title id="planTitle">Interactive schematic floor plan</title><desc id="planDesc">A simplified floor plan. The selected classroom is highlighted in teal.</desc>
             <defs>
@@ -129,10 +139,10 @@
         </div>
         <div class="map-bottom" id="mapBottom">
           <div class="route-summary"><div class="route-symbol">↗</div><div><strong id="mapSummaryTitle">From the main entrance</strong><span id="routeSummary">Straight down the hall · about 2 min</span></div></div>
-          <button class="directions-button" id="directionsButton">Start route <span>→</span></button>
+          <a class="walk-link" id="walkToBuilding" target="_blank" rel="noreferrer" hidden>Walking directions ↗</a><button class="directions-button" id="directionsButton">Start route <span>→</span></button>
         </div>
         <div class="official-map-links" aria-label="Official UC San Diego map resources">
-          <span>OFFICIAL UCSD MAPS</span>
+          <span>UCSD RESOURCES</span>
           <a href="https://facilities.ucsd.edu/NA/ClassroomAttributes/Default.htm?view=ClassroomAttributes" target="_blank" rel="noreferrer">Classroom photos &amp; floor plans</a>
           <a id="officialCampusMapLink" href="https://campusmap.ucsd.edu/" target="_blank" rel="noreferrer">Campus map</a>
         </div>
@@ -145,7 +155,7 @@
       </section>
     </section>
 
-    <section class="extras">
+    <section class="extras" hidden>
       <div class="extra-intro"><span class="eyebrow-line"></span><span>THE LITTLE THINGS HELP</span></div>
       <div class="extra-grid">
         <article class="extra-card"><div class="extra-icon accessibility">♿</div><div><h3>Accessible route</h3><p id="accessText">Elevator on the east side · step-free entrance</p></div><span class="extra-arrow">↗</span></article>
@@ -156,8 +166,9 @@
   </main>
   <footer><span>ROOMSCOUT <span class="footer-divider">/</span> A UC SAN DIEGO STUDENT TOOL CONCEPT</span><span><a href="project.html" class="project-link">About this project ↗</a> · Built to make campus feel a little smaller. <span class="footer-star">✳</span></span></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="fa26-courses.js?v=fa26-walk-20261130"></script>
-  <script src="fa26-lectures.js?v=fa26-walk-20261130"></script>
-  <script src="app.js?v=fa26-walk-20261130"></script>
+  <script src="fa26-courses.js?v=2"></script>
+  <script src="fa26-lectures.js?v=2"></script>
+  <script src="campus-map.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

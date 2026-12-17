@@ -1,23 +1,41 @@
-# RoomScout — UCSD Classroom Finder
+# RoomScout
 
-RoomScout is a browser-only UC San Diego classroom finder concept. It helps students who know their course but not the building or floor find their way to a classroom. Search by course, building, or room; explore a schematic floor plan or campus route; check accessibility and nearby essentials; and save places in the browser.
+A UC San Diego classroom finder for Fall 2026 Data Science lectures. Search by course code, title, topic, or instructor, choose your enrolled lecture, and see its building and room.
 
-## Try it
+**Live app:** [RoomScout](https://e2359.github.io/roomscout-ucsd/)  
+**Project overview:** [About RoomScout](project.html)
 
-- **App:** [Open RoomScout](https://e2359.github.io/roomscout-ucsd/)
-- **Project page:** [What it does and how to use it](https://e2359.github.io/roomscout-ucsd/project.html)
-- **Repository:** [E2359/roomscout-ucsd](https://github.com/E2359/roomscout-ucsd)
+## Features
 
-Search any of the **41 Fall 2026 DSC course listings** (for example, **DSC 010**, **DSC 102**, or **DSC 190**). Choose a lecture section to see its verified building and room, then open the focused UCSD map or add the lecture directly to My Day. Share a link to the exact lecture section, or export My Day as an `.ics` calendar file. My Day links consecutive classes to Google Maps walking directions and flags gaps under 15 minutes. Compare the schedule gap with Maps’ current route estimate; RoomScout does not calculate its own walking time. Remote and TBA sections are labeled without a campus building. Class selections stay in this browser using local storage.
+- Direct lecture choices with meeting times, building names, and room numbers
+- A pannable, zoomable campus map that centers the selected building
+- Walking directions, official UCSD map and classroom resources
+- My places and My day saved on the current device
+- Shareable lecture links and calendar export for scheduled meetings
+- Responsive layout, keyboard controls, and light and dark themes
 
-## Project notes
+## Data and limitations
 
-See [`project.html`](project.html) for the problem, features, examples, and data limitations.
+Course and lecture data are a Fall 2026 snapshot from UCSD Class Planner, checked November 30, 2026. Some listings have no lecture, and remote or unassigned sections have no campus pin. Confirm your current room in [Class Planner](https://classplanner.apps.ucsd.edu/search).
 
-## Data status
+Building coordinates come from [UCSD Building Points Public](https://admin-enterprise-gis.ucsd.edu/server/rest/services/BaseData/Campus_Map_Vector/MapServer/26). The pin indicates the building, not an indoor room position. Map tiles are provided by Esri and its contributors and require an internet connection. Walking directions open Google Maps. RoomScout does not calculate travel times or verify accessible entrances.
 
-The Fall 2026 DSC course listings in fa26-courses.js come from the official Class Planner search. Lecture choices in fa26-lectures.js are a snapshot of the public Class Planner API for term FA26, retrieved 2026-11-30; room assignments were read from the signed-in Class Planner workspace on the same date. This release supports FA26 DSC only; broader department and quarter coverage needs current catalog and room data. Refresh the catalog and room assignments when UCSD updates the quarter schedule. The site links to UCSD's [official classroom photos and floor plans](https://facilities.ucsd.edu/NA/ClassroomAttributes/Default.htm?view=ClassroomAttributes) and [campus map](https://campusmap.ucsd.edu/). RoomScout's built-in room diagrams and step-by-step room routes remain schematic; Google Maps opens building-to-building walking directions. Check UCSD's map for current campus paths and access information. The five other built-in examples, their room assignments, and amenities are illustrative; they are not official UCSD classroom data. Confirm exact rooms in the [official Class Planner](https://classplanner.apps.ucsd.edu/search). Student-added class details stay in this browser.
+Student-entered classes, saved places, and selections are stored in the browser. The app does not require a UCSD login. Calendar export uses the Fall 2026 instructional date range and excludes listed holidays. Check exported events against your schedule.
 
 ## Run locally
 
-Open `index.html` in a browser. The app is static HTML, CSS, and JavaScript; it needs no build step or account.
+Serve this directory with any static web server, for example
+
+```sh
+python3 -m http.server 8765
+```
+
+Open http://localhost:8765. No build step is required.
+
+## Check the snapshot
+
+```sh
+node --test tests/catalog.test.cjs
+```
+
+To update the term, refresh the course and lecture snapshots, building coordinate mapping, term labels, share parameters, and calendar dates together.
