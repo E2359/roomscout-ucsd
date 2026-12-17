@@ -127,3 +127,5 @@ h1 span { color: var(--teal); }
 }
 .tile-notice { position: absolute; z-index: 2; bottom: 24px; left: 12px; right: 12px; background: #fff; color: #304a43; border: 1px solid #ceddd3; border-radius: 8px; padding: 9px 12px; font-size: 13px; }
 .campus-viewport:not(.has-building) .map-credit { display: none; }
+.term-picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.term-picker select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--white); font: inherit; }
