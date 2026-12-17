@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About RoomScout</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
   <style>
     .about { max-width: 850px; margin: auto; padding: 48px 24px 70px; }
     .about h1 { margin: 12px 0; }
@@ -22,10 +22,10 @@
     <h1>About RoomScout<span>.</span></h1>
     <p>A student-built classroom finder for UC San Diego Data Science courses.</p>
     <a class="walk-link" href="index.html">Open classroom finder →</a>
-    <section><h2>The problem</h2><p>A course code alone rarely tells a student which building to visit. Different lecture sections can meet at different times and in different buildings.</p></section>
-    <section><h2>How to use it</h2><ol><li>Search for a DSC course by code, title, or instructor.</li><li>Choose the lecture that matches your schedule. For courses with multiple lectures, the first is shown as a preview.</li><li>Read the room number and explore the building pin. Open walking directions or UCSD resources when needed.</li><li>Add the selected lecture to My day or share its link.</li></ol></section>
-    <section><h2>Data and design</h2><p>The app uses a static Fall 2026 Class Planner snapshot checked November 30, 2026. Building points come from <a href="https://admin-enterprise-gis.ucsd.edu/server/rest/services/BaseData/Campus_Map_Vector/MapServer/26">UCSD’s public building layer</a>. The map uses Esri tiles. The pin identifies a building, and the room number comes from the lecture snapshot.</p><p>Remote and unassigned sections have no campus pin. Some course listings have no lecture. The app does not verify indoor routes, accessibility, or walking times. Confirm current assignments in <a href="https://classplanner.apps.ucsd.edu/search">UCSD Class Planner</a>.</p></section>
-    <section><h2>Implementation</h2><p>RoomScout is a static HTML, CSS, and JavaScript application. Saved places and schedules stay in browser storage. The source and data notes are available on <a href="https://github.com/E2359/roomscout-ucsd">GitHub</a>.</p></section>
+    <section><h2>The problem</h2><p>Different lecture sections can meet at different times and in different buildings. RoomScout connects a course search to the room and campus map.</p></section>
+    <section><h2>How to use it</h2><ol><li>Choose Winter 2027 or Fall 2026.</li><li>Search for a DSC course by code, title, or instructor.</li><li>Choose your enrolled lecture. The first option may appear as a preview.</li><li>Read the room number, explore the building pin, or open walking directions.</li><li>Save the lecture to My day or share its link.</li></ol></section>
+    <section><h2>Data and design</h2><p>Winter catalog and meeting times come from <a href="https://classplanner.apps.ucsd.edu/search">UCSD Class Planner</a>. RoomScout matches room data from the independent <a href="https://tssplusplus.vercel.app/">TSS++</a> project by event ID, days, and time. The December 16, 2026 snapshot may differ from current assignments. Fall data was checked November 30, 2026.</p><p>Building points come from <a href="https://admin-enterprise-gis.ucsd.edu/server/rest/services/BaseData/Campus_Map_Vector/MapServer/26">UCSD’s public building layer</a>. The map uses Esri tiles. Pins identify buildings, and some lectures have no matched room. RoomScout does not verify indoor routes, accessibility, or walking times.</p></section>
+    <section><h2>Implementation</h2><p>RoomScout uses static HTML, CSS, and JavaScript. Saved places and schedules stay in browser storage. The source and refresh script are available on <a href="https://github.com/E2359/roomscout-ucsd">GitHub</a>.</p></section>
   </main>
 </body>
 </html>
